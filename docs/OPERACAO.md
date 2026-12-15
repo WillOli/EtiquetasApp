@@ -57,11 +57,12 @@ A implementação usa lock entre processos e troca atômica no mesmo diretório,
 - **Pedido aceito, nada saiu:** confira a fila antes de reenviar. Sucesso significa envio ao spooler.
 - **Falha de sequência:** siga o procedimento acima, sem zerar o arquivo.
 - **Servidor não inicia:** confira Java, porta ocupada, arquivo de configuração e logs. Arquivo externo inexistente falha na inicialização.
-- **Página sem estilo:** confira acesso ao CDN Tailwind. O restante dos arquivos web é servido pelo JAR.
+- **Página sem estilo:** todos os estilos vêm do JAR (`/web/css/style.css` e `/web/css/tailwind.css`); confira se o endereço aberto é o da aplicação e se a versão do JAR está correta. Não há dependência de internet.
+- **Prévia indisponível:** a prévia é calculada pelo servidor (`/preview/...`). A mensagem aparece se o servidor parou ou se algum campo do laboratório ficou inválido; a impressão não depende da prévia.
 
 ## Antes da release feita pelo responsável
 
-- Executar `mvn clean test` e sua build.
+- Executar `mvn clean verify` (testes, retrato do ZPL e JAR) e conferir o CI verde no GitHub.
 - Conferir os quatro fluxos e layouts: quantidade 1, 2, 3 e 5, acentos, nomes longos, datas e registros.
 - Conferir impressora desligada, sem papel, pausada, USB reconectado e mudança de impressora padrão.
 - Reiniciar aplicação/computador e confirmar o próximo registro.

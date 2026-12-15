@@ -13,9 +13,53 @@ cd backend
 mvn clean test
 ```
 
-Os fontes permanecem em `src/main/br.com.espacovista` e os testes em `test`. A migração de diretórios é trabalho futuro, não requisito da V1.
+Sem Maven no PATH, use o Maven que vem com o IntelliJ (`IntelliJ IDEA.app/Contents/plugins/maven-plugin/lib/maven3/bin/mvn`) ou rode os testes pela própria IDE.
 
-A build final será feita pelo responsável pelo projeto:
+### Estrutura
+
+Layout padrão do Maven, packages `br.com.espacovista.*`:
+
+| Caminho | Conteúdo |
+| --- | --- |
+| `backend/src/main/java/br/com/espacovista/application` | `Main`: servidor Javalin e comandos de linha (`--list-printers`, sequência) |
+| `.../controller` | `PrintController`: impressão e prévia |
+| `.../service/strategies` | Uma strategy por tipo de etiqueta. Descreve **o que** imprimir (`LabelDocument`: páginas, etiquetas e linhas) |
+| `.../service/layout` | `LabelGrid` (margem de 3 mm e faixas iguais) e `LabelRenderer`, único lugar que posiciona texto, aplica o laboratório de estilo e gera ZPL |
+| `.../service` | Impressora (`PrinterService`, CUPS), sequência de registros, prévia (`LabelPreviewService`) |
+| `backend/src/main/resources/web` | Interface (HTML, JS, `css/style.css` e `css/tailwind.css` gerado) |
+| `backend/src/test/java` | Testes; `src/test/resources/zpl-snapshot.txt.gz` guarda o retrato do ZPL homologado |
+| `tools/tailwind` | Geração do CSS utilitário |
+
+### Prévia = impressão
+
+A prévia do laboratório não calcula layout no navegador: ela chama `POST /preview/{simples|validade|consumo-imediato|producao}` com o mesmo JSON da impressão e desenha as posições que o `LabelRenderer` devolve, as mesmas usadas no ZPL. A prévia não imprime nem reserva registro; a etiqueta simples mostra `REG.: 00001`.
+
+### Retrato do ZPL
+
+`ZplSnapshotTest` gera o ZPL de 1.600 combinações (modo × formato × texto × quantidade × estilo) e compara com `src/test/resources/zpl-snapshot.txt.gz`. Qualquer mudança de coordenada, fonte ou estilo quebra o teste. Para uma mudança intencional de layout:
+
+```sh
+cd backend
+UPDATE_ZPL_SNAPSHOT=1 mvn test -Dtest=ZplSnapshotTest
+```
+
+Depois confira o diff do retrato e imprima uma amostra física de cada formato afetado antes do merge.
+
+### CSS sem internet
+
+O Tailwind é gerado localmente e versionado em `web/css/tailwind.css`; a interface não depende de CDN. Ao usar uma classe Tailwind nova no HTML ou no JS:
+
+```sh
+cd tools/tailwind
+npm install
+npm run build:css
+```
+
+### Integração contínua
+
+`.github/workflows/ci.yml` roda em push para `main`, `release/**` e `feature/**` e em pull requests: `mvn clean verify` com JDK 21 (testes + JAR) e a conferência de que o `tailwind.css` está atualizado.
+
+Build final, feita pelo responsável pelo projeto:
 
 ```sh
 mvn clean package
@@ -55,7 +99,7 @@ Não há fallback para impressora padrão. No macOS, o envio continua raw pelo C
 
 ## Contrato da API
 
-Quatro endpoints POST: `/print`, `/print-validade`, `/print-consumo-imediato`, `/print-producao`. Exigem `application/json`, corpo até 16 KiB e dados válidos. Requisições de outras origens são bloqueadas; frontend e backend usam a mesma origem.
+Quatro endpoints POST de impressão: `/print`, `/print-validade`, `/print-consumo-imediato`, `/print-producao`. A prévia usa `/preview/{modo}` com o mesmo corpo; ela exige apenas `labelType` e estilo válidos e responde JSON com as posições em dots. Exigem `application/json`, corpo até 16 KiB e dados válidos. Requisições de outras origens são bloqueadas; frontend e backend usam a mesma origem.
 
 - Quantidade inteira de 1 a 50. Formatos duplos representam pares; formatos simples representam a quantidade física solicitada.
 - `labelType` obrigatório. Os valores novos são `SINGLE_25X50` (etiqueta simples horizontal, 50 mm de largura × 25 mm de altura), `DOUBLE_25X25` (duas etiquetas de 25 × 25 mm) e `SINGLE_30X50` (etiqueta simples horizontal, 50 mm de largura × 30 mm de altura). `STANDARD` e `SIXTY_TWO_MM` permanecem aceitos para compatibilidade com integrações antigas.
@@ -70,4 +114,4 @@ Quatro endpoints POST: `/print`, `/print-validade`, `/print-consumo-imediato`, `
 
 Leia [operação e recuperação](docs/OPERACAO.md), [situação do backlog](docs/STATUS-V1.md) e [decisão sobre branches](docs/BRANCHES.md).
 
-Os testes não enviam impressão física e não alteram a sequência operacional. A rotina visual foi conferida em outra porta, sem impressão. A build, instalação e validação física final ficam com o responsável, conforme combinado. O frontend ainda utiliza o CDN do Tailwind; a rede precisa estar disponível para carregar esses estilos.
+Os testes não enviam impressão física e não alteram a sequência operacional. A rotina visual foi conferida em outra porta, sem impressão. A build, instalação e validação física final ficam com o responsável, conforme combinado. A interface funciona sem internet: todos os estilos e scripts são servidos pelo JAR.
