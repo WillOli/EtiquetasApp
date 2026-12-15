@@ -8,6 +8,8 @@ public class SimpleLayoutStrategy implements ILabelStrategy {
     private final String dataFabricacao;
     private final String dataValidade;
     private final long numeroImpressao;
+    private final int sizedWidthMm;
+    private final int sizedHeightMm;
 
     public SimpleLayoutStrategy(String text, int quantity, String setor, String dataFabricacao, String dataValidade, long numeroImpressao) {
         this.text = text;
@@ -16,45 +18,43 @@ public class SimpleLayoutStrategy implements ILabelStrategy {
         this.dataFabricacao = service.LabelDateFormatter.format(dataFabricacao);
         this.dataValidade = service.LabelDateFormatter.format(dataValidade);
         this.numeroImpressao = numeroImpressao;
+        this.sizedWidthMm = 0;
+        this.sizedHeightMm = 0;
+    }
+
+    public SimpleLayoutStrategy(String text, int quantity, String setor, String dataFabricacao,
+                                String dataValidade, long numeroImpressao, int widthMm, int heightMm) {
+        this.text = text;
+        this.quantity = quantity;
+        this.setor = setor != null ? setor : "";
+        this.dataFabricacao = service.LabelDateFormatter.format(dataFabricacao);
+        this.dataValidade = service.LabelDateFormatter.format(dataValidade);
+        this.numeroImpressao = numeroImpressao;
+        this.sizedWidthMm = widthMm;
+        this.sizedHeightMm = heightMm;
     }
 
     @Override
     public String generateZpl() {
-        int labelWidthDots = 824;
-        int labelHeightDots = 240;
-        int fontHeightNome = (this.text.length() > 16) ? 24 : 28;
-
-        StringBuilder zplBuilder = new StringBuilder();
-
-        for (int i = 0; i < this.quantity; i += 2) {
-            zplBuilder.append("^XA\n");
-            zplBuilder.append("^CI28\n");
-            zplBuilder.append("^PW").append(labelWidthDots).append("\n");
-            zplBuilder.append("^LL").append(labelHeightDots).append("\n");
-
-            for (int col = 0; col < 2; col++) {
-                int itemAtual = i + col;
-                if (itemAtual >= this.quantity) break;
-
-                // Ajuste das colunas para centralizar sem cortar nas bordas
-                int offsetX = (col == 0) ? 20 : 430;
-                long regAtual = this.numeroImpressao + itemAtual;
-                String regFormatado = String.format("%05d", regAtual);
-
-                zplBuilder.append("^FO").append(offsetX).append(",25")
-                        .append("^A0N,").append(fontHeightNome).append(",").append(fontHeightNome)
-                        .append("^FB340,1,0,C,0^FD").append(sanitize(this.text.toUpperCase(java.util.Locale.ROOT))).append("^FS\n");
-                zplBuilder.append("^FO").append(offsetX).append(",65")
-                        .append("^A0N,22,22^FB340,1,0,C,0^FDSETOR: ").append(sanitize(this.setor.toUpperCase(java.util.Locale.ROOT))).append("^FS\n");
-                zplBuilder.append("^FO").append(offsetX).append(",100")
-                        .append("^A0N,20,20^FB340,1,0,C,0^FDFAB.: ").append(sanitize(this.dataFabricacao)).append("^FS\n");
-                zplBuilder.append("^FO").append(offsetX).append(",130")
-                        .append("^A0N,20,20^FB340,1,0,C,0^FDVAL.: ").append(sanitize(this.dataValidade)).append("^FS\n");
-                zplBuilder.append("^FO").append(offsetX).append(",160")
-                        .append("^A0N,20,20^FB340,1,0,C,0^FDREG.: ").append(regFormatado).append("^FS\n");
-            }
-            zplBuilder.append("^XZ\n");
+        int widthMm = sizedWidthMm > 0 ? sizedWidthMm : service.ZplConstants.LABEL_WIDTH_MM_SIXTY_TWO_MM;
+        int heightMm = sizedHeightMm > 0 ? sizedHeightMm : service.ZplConstants.LABEL_HEIGHT_MM_SIXTY_TWO_MM;
+        int pageWidth = widthMm * service.ZplConstants.DOTS_PER_MM;
+        int pageHeight = heightMm * service.ZplConstants.DOTS_PER_MM;
+        String[] fields = {
+                sanitize(this.text.toUpperCase(java.util.Locale.ROOT)),
+                "SETOR: " + sanitize(this.setor.toUpperCase(java.util.Locale.ROOT)),
+                "FAB.: " + sanitize(this.dataFabricacao),
+                "VAL.: " + sanitize(this.dataValidade),
+                "REG.: "
+        };
+        StringBuilder zpl = new StringBuilder();
+        for (int i = 0; i < this.quantity; i++) {
+            fields[4] = "REG.: " + String.format("%05d", this.numeroImpressao + i);
+            zpl.append("^XA\n^CI28\n^PW").append(pageWidth).append("\n^LL").append(pageHeight).append('\n');
+            zpl.append(LabelGrid.home());
+            LabelGrid.append(zpl, 0, pageWidth, pageHeight, fields, 100);
+            zpl.append("^XZ\n");
         }
-        return zplBuilder.toString();
+        return zpl.toString();
     }
 }

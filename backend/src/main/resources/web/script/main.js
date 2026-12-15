@@ -3,11 +3,34 @@
  * @description Lógica principal para a aplicação de impressão de etiquetas do Espaço Vista.
  */
 
+import { getLabelPrintStyle, initLabelPreview } from './utils/labelPreview.js';
+
 const API_BASE_URL = '';
+
+// Anima o favicon enquanto a pessoa está em outra aba e restaura o V estático ao voltar.
+const faviconLink = document.getElementById('app-favicon');
+if (faviconLink) {
+    const staticFavicon = '/web/img/Logo_V_Branco.png';
+    const animatedFavicon = '/web/img/Logo_V_Branco_Animado.gif';
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    const updateFavicon = () => {
+        const animate = document.hidden && !reducedMotion.matches;
+        faviconLink.href = animate ? animatedFavicon : staticFavicon;
+        faviconLink.type = animate ? 'image/gif' : 'image/png';
+    };
+
+    document.addEventListener('visibilitychange', updateFavicon);
+    window.addEventListener('focus', updateFavicon);
+    window.addEventListener('blur', updateFavicon);
+    reducedMotion.addEventListener('change', updateFavicon);
+}
 
 const appState = {
     mode: 'SIMPLE', // 'SIMPLE', 'VALIDITY', 'IMMEDIATE_CONSUMPTION' ou 'PRODUCTION'
 };
+
+let refreshLabelPreview = () => {};
 
 // =========================================================================
 // LISTAS DE EXIBIÇÃO E AUTOCOMPLETE OTIMIZADO (SEPARADAS POR ABA)
@@ -165,6 +188,7 @@ document.addEventListener('DOMContentLoaded', () => {
         prodHoraDesc: document.getElementById('prod-hora-desc'),
     };
 
+    refreshLabelPreview = initLabelPreview(() => appState.mode);
     attachEventListeners(ui);
     setupInitialState(ui);
 });
@@ -265,22 +289,17 @@ function switchMode(mode, ui) {
         revealForm(ui.producaoSection);
     }
 
-    if (mode === 'PRODUCTION') {
-        ui.labelType.value = 'SIXTY_TWO_MM';
-        ui.labelType.disabled = true;
-        ui.labelType.classList.add('bg-gray-100', 'text-gray-500', 'cursor-not-allowed');
-    } else {
-        ui.labelType.disabled = false;
-        ui.labelType.classList.remove('bg-gray-100', 'text-gray-500', 'cursor-not-allowed');
-    }
+    ui.labelType.disabled = false;
+    ui.labelType.classList.remove('bg-gray-100', 'text-gray-500', 'cursor-not-allowed');
 
     updateDuplicateInfo(ui);
+    refreshLabelPreview();
 }
 
 function updateDuplicateInfo(ui) {
     if (!ui.labelQuantity || !ui.labelType || !ui.duplicateInfoText) return;
     const quantity = parseInt(ui.labelQuantity.value) || 0;
-    const isStandard = ui.labelType.value === 'STANDARD';
+    const isStandard = ['STANDARD', 'DOUBLE_25X25'].includes(ui.labelType.value);
     const totalPrinted = isStandard ? quantity * 2 : quantity;
     ui.duplicateInfoText.textContent = `Quantidade solicitada: ${quantity}, Etiquetas previstas: ${totalPrinted}`;
 }
@@ -475,6 +494,7 @@ function handlePrintAction(ui) {
         };
     }
 
+    payload.style = getLabelPrintStyle(appState.mode);
     sendRequest(endpoint, payload, ui);
 }
 

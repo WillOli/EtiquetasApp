@@ -6,50 +6,52 @@ import static service.ZplConstants.*;
 
 public class ValidadeLayoutStrategy implements ILabelStrategy {
     private final ValidadePrintRequest request;
+    private final int sizedWidthMm;
+    private final int sizedHeightMm;
 
     public ValidadeLayoutStrategy(ValidadePrintRequest request) {
         this.request = request;
+        this.sizedWidthMm = 0;
+        this.sizedHeightMm = 0;
+    }
+
+    public ValidadeLayoutStrategy(ValidadePrintRequest request, int widthMm, int heightMm) {
+        this.request = request;
+        this.sizedWidthMm = widthMm;
+        this.sizedHeightMm = heightMm;
     }
 
     @Override
     public String generateZpl() {
-        String formattedMfgDate = formatData(request.getDataFabricacao());
-        String formattedOpenDate = formatData(request.getDataAbertura());
-        String formattedValDate = formatData(request.getDataValidade());
-
-        int fontSize = 22; // Fonte otimizada para caber sem apertar
-        int textMargin = 15;
-        int valueMargin = 320;
-
-        StringBuilder zplBuilder = new StringBuilder();
+        int widthMm = sizedWidthMm > 0 ? sizedWidthMm : LABEL_WIDTH_MM_SIXTY_TWO_MM;
+        int heightMm = sizedHeightMm > 0 ? sizedHeightMm : LABEL_HEIGHT_MM_SIXTY_TWO_MM;
+        int pageWidth = widthMm * DOTS_PER_MM;
+        int pageHeight = heightMm * DOTS_PER_MM;
+        String product = sanitize(request.getProductName());
+        String[] lines = sizedWidthMm == 0
+                ? new String[] {
+                    "ETIQUETA DE VALIDADE",
+                    "Produto: " + product,
+                    "Fabricacao: " + sanitize(formatData(request.getDataFabricacao())),
+                    "Data Abertura: " + sanitize(formatData(request.getDataAbertura())),
+                    "Validade (aberto): " + sanitize(formatData(request.getDataValidade()))
+                }
+                : new String[] {
+                    "ETIQUETA DE VALIDADE",
+                    "Produto: " + product,
+                    (widthMm <= 30 ? "Fab.: " : "Fabricação: ") + sanitize(formatData(request.getDataFabricacao())),
+                    (widthMm <= 30 ? "Abert.: " : "Abertura: ") + sanitize(formatData(request.getDataAbertura())),
+                    (widthMm <= 30 ? "Val.: " : "Validade: ") + sanitize(formatData(request.getDataValidade()))
+                };
+        StringBuilder zpl = new StringBuilder();
         int quantity = request.getQuantity() > 0 ? request.getQuantity() : 1;
-
-        for (int i = 0; i < quantity; i++) {
-            zplBuilder.append("^XA\n^CI28\n^PW").append(LABEL_WIDTH_MM_SIXTY_TWO_MM * DOTS_PER_MM).append("\n^LL").append(LABEL_HEIGHT_MM_SIXTY_TWO_MM * DOTS_PER_MM).append("\n");
-
-            // Título menor e mais alto
-            zplBuilder.append(String.format("^FO%d,8^A0N,22,22^FDETIQUETA DE VALIDADE^FS\n", textMargin));
-
-            // Linhas distribuídas de forma compacta para não estourar a altura
-            int y1 = 42;
-            zplBuilder.append(String.format("^FO%d,%d^A0N,%d,%d^FDProduto:^FS\n", textMargin, y1, fontSize, fontSize));
-            zplBuilder.append(String.format("^FO%d,%d^A0N,%d,%d^FD%s^FS\n", valueMargin, y1, fontSize, fontSize, sanitize(request.getProductName())));
-
-            int y2 = 78;
-            zplBuilder.append(String.format("^FO%d,%d^A0N,%d,%d^FDFabricacao:^FS\n", textMargin, y2, fontSize, fontSize));
-            zplBuilder.append(String.format("^FO%d,%d^A0N,%d,%d^FD%s^FS\n", valueMargin, y2, fontSize, fontSize, sanitize(formattedMfgDate)));
-
-            int y3 = 114;
-            zplBuilder.append(String.format("^FO%d,%d^A0N,%d,%d^FDData Abertura:^FS\n", textMargin, y3, fontSize, fontSize));
-            zplBuilder.append(String.format("^FO%d,%d^A0N,%d,%d^FD%s^FS\n", valueMargin, y3, fontSize, fontSize, sanitize(formattedOpenDate)));
-
-            int y4 = 150;
-            zplBuilder.append(String.format("^FO%d,%d^A0N,%d,%d^FDValidade (aberto):^FS\n", textMargin, y4, fontSize, fontSize));
-            zplBuilder.append(String.format("^FO%d,%d^A0N,%d,%d^FD%s^FS\n", valueMargin, y4, fontSize, fontSize, sanitize(formattedValDate)));
-
-            zplBuilder.append("^XZ\n");
+        for (int copy = 0; copy < quantity; copy++) {
+            zpl.append("^XA\n^CI28\n^PW").append(pageWidth).append("\n^LL").append(pageHeight).append('\n');
+            zpl.append(LabelGrid.home());
+            LabelGrid.append(zpl, 0, pageWidth, pageHeight, lines, 100);
+            zpl.append("^XZ\n");
         }
-        return zplBuilder.toString();
+        return zpl.toString();
     }
 
     private String formatData(String dateStr) {

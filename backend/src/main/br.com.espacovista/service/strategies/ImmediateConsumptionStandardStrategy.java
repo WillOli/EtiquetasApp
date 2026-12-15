@@ -9,37 +9,37 @@ public class ImmediateConsumptionStandardStrategy extends AbstractTwoColumnStrat
     private final ImmediateConsumptionRequest request;
 
     public ImmediateConsumptionStandardStrategy(ImmediateConsumptionRequest request) {
-        super(request.getQuantity());
+        super(request.getQuantity(), widthOf(request), 25);
         this.request = request;
     }
 
     @Override
     public String generateLabelContent(int startX, int column) {
-        // Ajuste fino: garantimos margem segura na esquerda e empurramos um pouco mais a coluna direita para evitar cortes
-        int baseOffset = 10;
-        int currentX = (column > 0) ? startX + baseOffset +15 : startX + baseOffset;
-
-        String productName = sanitize(request.getProductName());
-
-        String dataFabricacao = request.getDataFabricacao() != null && !request.getDataFabricacao().isEmpty()
+        int widthMm = widthOf(request);
+        String product = sanitize(request.getProductName());
+        String manufacturing = sanitize(request.getDataFabricacao() != null && !request.getDataFabricacao().isEmpty()
                 ? service.LabelDateFormatter.format(request.getDataFabricacao())
-                : LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-
-        String validade = service.LabelDateFormatter.format(request.getValidade());
-
-        int fontSizeTitle = 22;
-        int fontSizeText = 19;
-
-        StringBuilder contentBuilder = new StringBuilder();
-        contentBuilder.append(createLine(currentX, 15, fontSizeTitle, "CONSUMO IMEDIATO"));
-        contentBuilder.append(createLine(currentX, 55, fontSizeText, "Produto: " + productName));
-        contentBuilder.append(createLine(currentX, 95, fontSizeText, "Data de Fabricação: " + dataFabricacao));
-        contentBuilder.append(createLine(currentX, 135, fontSizeText, "Validade: " + validade));
-
-        return contentBuilder.toString();
+                : LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        String validity = sanitize(service.LabelDateFormatter.format(request.getValidade()));
+        String[] lines = widthMm <= 30
+                ? new String[] {
+                    "CONSUMO IMEDIATO",
+                    "Produto: " + product,
+                    "Fab.: " + manufacturing,
+                    "Val.: " + validity
+                }
+                : new String[] {
+                    "CONSUMO IMEDIATO",
+                    "Produto: " + product,
+                    "Fabricação: " + manufacturing,
+                    "Validade: " + validity
+                };
+        StringBuilder zpl = new StringBuilder();
+        LabelGrid.append(zpl, startX, widthMm * service.ZplConstants.DOTS_PER_MM, 25 * service.ZplConstants.DOTS_PER_MM, lines, 100);
+        return zpl.toString();
     }
 
-    private String createLine(int x, int y, int fontSize, String text) {
-        return String.format("^FO%d,%d^A0N,%d,%d^FD%s^FS\n", x, y, fontSize, fontSize, sanitize(text));
+    private static int widthOf(ImmediateConsumptionRequest request) {
+        return request.getLabelType() == null ? 40 : request.getLabelType().getWidthMm();
     }
 }

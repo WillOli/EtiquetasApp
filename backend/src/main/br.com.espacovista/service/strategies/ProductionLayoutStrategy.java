@@ -13,8 +13,9 @@ public class ProductionLayoutStrategy implements ILabelStrategy {
 
     @Override
     public String generateZpl() {
-        StringBuilder zpl = new StringBuilder();
-
+        if (request.getLabelType() != null && request.getLabelType().isNewStockType()) {
+            return generateForNewStock();
+        }
         // Converte "2026-08-31" para "31/08/2026" diretamente via String
         String dataPrep = formatData(request.getDataPreparacao());
         String dataVal = formatData(request.getDataValidade());
@@ -23,23 +24,56 @@ public class ProductionLayoutStrategy implements ILabelStrategy {
         String horaPrep = formatHora(request.getHorarioPreparo());
         String horaDesc = formatHora(request.getHorarioDescarte());
 
-        zpl.append("^XA\n^CI28\n");
-        zpl.append("^PW640\n");
-        zpl.append("^LL240\n");
+        String[] lines = {
+                "ETIQUETA DE PRODUCAO",
+                "Produto: " + sanitize(request.getProductName()),
+                "Data Prep: " + sanitize(dataPrep),
+                "Validade: " + sanitize(dataVal),
+                "Hora Prep: " + sanitize(horaPrep),
+                "Descarte: " + sanitize(horaDesc)
+        };
+        StringBuilder one = new StringBuilder();
+        one.append("^XA\n^CI28\n^PW640\n^LL240\n");
+        one.append(LabelGrid.home());
+        LabelGrid.append(one, 0, 640, 240, lines, 100);
+        one.append("^XZ\n");
+        return one.toString().repeat(Math.max(1, request.getQuantity()));
+    }
 
-        int startX = 20;
-        int col2X = 330;
-
-        zpl.append(String.format("^FO%d,15^A0N,24,24^FDETIQUETA DE PRODUCAO^FS\n", startX));
-        zpl.append(String.format("^FO%d,60^A0N,24,24^FDProduto: %s^FS\n", startX, sanitize(request.getProductName())));
-        zpl.append(String.format("^FO%d,110^A0N,22,22^FDData Prep: %s^FS\n", startX, sanitize(dataPrep)));
-        zpl.append(String.format("^FO%d,110^A0N,22,22^FDValidade: %s^FS\n", col2X, sanitize(dataVal)));
-        zpl.append(String.format("^FO%d,155^A0N,22,22^FDHora Prep: %s^FS\n", startX, sanitize(horaPrep)));
-        zpl.append(String.format("^FO%d,155^A0N,22,22^FDDescarte: %s^FS\n", col2X, sanitize(horaDesc)));
-
-        zpl.append("^XZ\n");
-
-        return zpl.toString().repeat(request.getQuantity());
+    private String generateForNewStock() {
+        var type = request.getLabelType();
+        int labelWidth = type.getWidthMm() * service.ZplConstants.DOTS_PER_MM;
+        int labelHeight = type.getHeightMm() * service.ZplConstants.DOTS_PER_MM;
+        int columns = type.isDoubleLabel() ? 2 : 1;
+        int gap = type.isDoubleLabel() ? service.ZplConstants.GAP_HORIZONTAL_DOTS : 0;
+        int pageWidth = columns * labelWidth + (type.isDoubleLabel() ? gap * 2 : 0);
+        String prepDate = formatData(request.getDataPreparacao());
+        String valDate = formatData(request.getDataValidade());
+        String prepTime = formatHora(request.getHorarioPreparo());
+        String discardTime = formatHora(request.getHorarioDescarte());
+        String prepLabel = type.getWidthMm() <= 30 ? "Prep.: " : "Data Prep: ";
+        String valLabel = type.getWidthMm() <= 30 ? "Val.: " : "Validade: ";
+        String prepTimeLabel = type.getWidthMm() <= 30 ? "H. Prep.: " : "Hora Prep: ";
+        String discardLabel = type.getWidthMm() <= 30 ? "Desc.: " : "Descarte: ";
+        String[] lines = {
+                "ETIQUETA DE PRODUÇÃO",
+                "Produto: " + sanitize(request.getProductName()),
+                sanitize(prepLabel + prepDate),
+                sanitize(valLabel + valDate),
+                sanitize(prepTimeLabel + prepTime),
+                sanitize(discardLabel + discardTime)
+        };
+        StringBuilder zpl = new StringBuilder();
+        int copies = Math.max(1, request.getQuantity());
+        for (int copy = 0; copy < copies; copy++) {
+            zpl.append("^XA\n^CI28\n^PW").append(pageWidth).append("\n^LL").append(labelHeight).append('\n');
+            zpl.append(LabelGrid.home());
+            for (int column = 0; column < columns; column++) {
+                LabelGrid.append(zpl, column * (labelWidth + gap), labelWidth, labelHeight, lines, 100);
+            }
+            zpl.append("^XZ\n");
+        }
+        return zpl.toString();
     }
 
     private String formatData(String dateStr) {

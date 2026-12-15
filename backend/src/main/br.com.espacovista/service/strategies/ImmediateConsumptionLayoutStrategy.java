@@ -6,41 +6,53 @@ import java.time.format.DateTimeFormatter;
 
 public class ImmediateConsumptionLayoutStrategy implements ILabelStrategy {
     private final ImmediateConsumptionRequest request;
+    private final int sizedWidthMm;
+    private final int sizedHeightMm;
 
     public ImmediateConsumptionLayoutStrategy(ImmediateConsumptionRequest request) {
         this.request = request;
+        this.sizedWidthMm = 0;
+        this.sizedHeightMm = 0;
+    }
+
+    public ImmediateConsumptionLayoutStrategy(ImmediateConsumptionRequest request, int widthMm, int heightMm) {
+        this.request = request;
+        this.sizedWidthMm = widthMm;
+        this.sizedHeightMm = heightMm;
     }
 
     @Override
     public String generateZpl() {
+        int widthMm = sizedWidthMm > 0 ? sizedWidthMm : 80;
+        int heightMm = sizedHeightMm > 0 ? sizedHeightMm : 25;
+        int pageWidth = widthMm * service.ZplConstants.DOTS_PER_MM;
+        int pageHeight = heightMm * service.ZplConstants.DOTS_PER_MM;
         String productName = sanitize(request.getProductName());
-
-        String dataFabricacao = request.getDataFabricacao() != null && !request.getDataFabricacao().isEmpty()
+        String dataFabricacao = sanitize(request.getDataFabricacao() != null && !request.getDataFabricacao().isEmpty()
                 ? service.LabelDateFormatter.format(request.getDataFabricacao())
-                : LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-
-        String validade = service.LabelDateFormatter.format(request.getValidade());
-
-        // ➡️ Ajuste este valor para centralizar na etiqueta simples:
-        // Se estiver muito para a esquerda, aumente o número (ex: 60 ou 70).
-        // Se estiver muito para a direita, diminua o número (ex: 30 ou 20).
-        int currentX = 180;
-
-        int fontSizeTitle = 30;
-        int fontSizeText = 25;
-
+                : LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        String validade = sanitize(service.LabelDateFormatter.format(request.getValidade()));
+        String[] lines = sizedWidthMm == 0
+                ? new String[] {
+                    "CONSUMO IMEDIATO",
+                    "Produto: " + productName,
+                    "Data de Fabricação: " + dataFabricacao,
+                    "Validade: " + validade
+                }
+                : new String[] {
+                    "CONSUMO IMEDIATO",
+                    "Produto: " + productName,
+                    (widthMm <= 30 ? "Fab.: " : "Fabricação: ") + dataFabricacao,
+                    "Validade: " + validade
+                };
         StringBuilder zpl = new StringBuilder();
-        zpl.append("^XA\n^CI28\n");
-        zpl.append(createLine(currentX, 15, fontSizeTitle, "CONSUMO IMEDIATO"));
-        zpl.append(createLine(currentX, 55, fontSizeText, "Produto: " + productName));
-        zpl.append(createLine(currentX, 95, fontSizeText, "Data de Fabricação: " + dataFabricacao));
-        zpl.append(createLine(currentX, 135, fontSizeText, "Validade: " + validade));
-        zpl.append("^XZ\n");
-
-        return zpl.toString().repeat(request.getQuantity());
-    }
-
-    private String createLine(int x, int y, int fontSize, String text) {
-        return String.format("^FO%d,%d^A0N,%d,%d^FD%s^FS\n", x, y, fontSize, fontSize, sanitize(text));
+        int copies = Math.max(1, request.getQuantity());
+        for (int copy = 0; copy < copies; copy++) {
+            zpl.append("^XA\n^CI28\n^PW").append(pageWidth).append("\n^LL").append(pageHeight).append('\n');
+            zpl.append(LabelGrid.home());
+            LabelGrid.append(zpl, 0, pageWidth, pageHeight, lines, 100);
+            zpl.append("^XZ\n");
+        }
+        return zpl.toString();
     }
 }

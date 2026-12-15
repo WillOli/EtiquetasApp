@@ -1,6 +1,7 @@
 package validation;
 
 import model.ImmediateConsumptionRequest;
+import model.LabelStyle;
 import model.PrintRequest;
 import model.ProductionRequest;
 import model.ValidadePrintRequest;
@@ -70,6 +71,7 @@ public final class PrintRequestValidator {
         validateLabelType(
                 request.getLabelType()
         );
+        validateStyle(request.getStyle());
 
         LocalDate fabricacao =
                 requireDate(
@@ -136,6 +138,7 @@ public final class PrintRequestValidator {
         validateLabelType(
                 request.getLabelType()
         );
+        validateStyle(request.getStyle());
 
         LocalDate fabricacao =
                 requireDate(
@@ -208,6 +211,7 @@ public final class PrintRequestValidator {
         validateLabelType(
                 request.getLabelType()
         );
+        validateStyle(request.getStyle());
 
         LocalDate fabricacao =
                 requireDate(
@@ -280,16 +284,17 @@ public final class PrintRequestValidator {
         validateLabelType(
                 request.getLabelType()
         );
+        validateStyle(request.getStyle());
 
         /*
          * Regra de negócio:
          * Produção aceita somente layout simples.
          */
-        if (request.getLabelType()
-                != PrintRequest.LabelType.SIXTY_TWO_MM) {
+        if (request.getLabelType() != PrintRequest.LabelType.SIXTY_TWO_MM
+                && !request.getLabelType().isNewStockType()) {
 
             throw new RequestValidationException(
-                    "Etiqueta de Produção aceita somente o layout simples."
+                    "Tipo de etiqueta não suportado para produção."
             );
         }
 
@@ -384,6 +389,47 @@ public final class PrintRequestValidator {
             throw new RequestValidationException(
                     "Tipo de etiqueta é obrigatório ou inválido."
             );
+        }
+    }
+
+    private static void validateStyle(LabelStyle style) {
+        if (style == null) return; // Compatível com clientes antigos sem opções de estilo.
+        if (style.getFontScale() < 80 || style.getFontScale() > 125) {
+            throw new RequestValidationException("O tamanho do texto deve ficar entre 80% e 125%.");
+        }
+        if (style.getAlignment() == null || !java.util.Set.of("left", "center", "right").contains(style.getAlignment())) {
+            throw new RequestValidationException("Alinhamento de etiqueta inválido.");
+        }
+        if (!Double.isFinite(style.getOffsetXmm()) || Math.abs(style.getOffsetXmm()) > 10
+                || !Double.isFinite(style.getOffsetYmm()) || Math.abs(style.getOffsetYmm()) > 10) {
+            throw new RequestValidationException("O ajuste de posição deve ficar entre -10 mm e 10 mm.");
+        }
+        validateDoubleLabelOffset(style.getFirstLabelOffsetXmm(), -6, 6);
+        validateDoubleLabelOffset(style.getSecondLabelOffsetXmm(), -6, 6);
+        validateDoubleLabelOffset(style.getFirstLabelOffsetYmm(), -3, 3);
+        validateDoubleLabelOffset(style.getSecondLabelOffsetYmm(), -3, 3);
+        validateDoubleLabelAlignment(style.getFirstLabelAlignment());
+        validateDoubleLabelAlignment(style.getSecondLabelAlignment());
+        if (style.getSpacing() == null || !java.util.Set.of("compact", "normal", "relaxed").contains(style.getSpacing())) {
+            throw new RequestValidationException("Espaçamento de etiqueta inválido.");
+        }
+        if (style.getFontFamily() == null || !java.util.Set.of("0", "A", "D").contains(style.getFontFamily())) {
+            throw new RequestValidationException("Fonte de etiqueta inválida.");
+        }
+        if (style.getBorder() == null || !java.util.Set.of("none", "solid").contains(style.getBorder())) {
+            throw new RequestValidationException("Borda de etiqueta inválida.");
+        }
+    }
+
+    private static void validateDoubleLabelOffset(Double value, double min, double max) {
+        if (value != null && (!Double.isFinite(value) || value < min || value > max)) {
+            throw new RequestValidationException("O ajuste individual da etiqueta dupla está fora do limite permitido.");
+        }
+    }
+
+    private static void validateDoubleLabelAlignment(String alignment) {
+        if (alignment != null && !java.util.Set.of("left", "center", "right").contains(alignment)) {
+            throw new RequestValidationException("Alinhamento individual da etiqueta dupla inválido.");
         }
     }
 
