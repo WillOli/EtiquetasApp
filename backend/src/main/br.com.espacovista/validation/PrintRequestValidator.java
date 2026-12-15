@@ -392,6 +392,15 @@ public final class PrintRequestValidator {
         }
     }
 
+    /**
+     * Prévia do laboratório: exige formato e estilo válidos, mas aceita campos ainda vazios
+     * para desenhar a etiqueta enquanto o operador digita.
+     */
+    public static void validatePreview(PrintRequest.LabelType labelType, LabelStyle style) {
+        validateLabelType(labelType);
+        validateStyle(style);
+    }
+
     private static void validateStyle(LabelStyle style) {
         if (style == null) return; // Compatível com clientes antigos sem opções de estilo.
         if (style.getFontScale() < 80 || style.getFontScale() > 125) {

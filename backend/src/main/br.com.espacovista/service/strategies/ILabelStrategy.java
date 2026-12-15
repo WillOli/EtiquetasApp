@@ -1,9 +1,17 @@
 package service.strategies;
 
+import service.layout.LabelDocument;
+import service.layout.LabelRenderer;
+
 /**
- * Define o contrato para todas as estratégias de geração de ZPL.
+ * Contrato das estratégias de etiqueta: dizem o que imprimir (páginas, posições e linhas).
+ * Posição, fonte e estilo ficam com o {@link LabelRenderer}.
  */
 public interface ILabelStrategy {
-    String generateZpl();
+    LabelDocument document();
 
+    /** ZPL com o estilo padrão do laboratório. */
+    default String generateZpl() {
+        return LabelRenderer.render(document(), null);
+    }
 }

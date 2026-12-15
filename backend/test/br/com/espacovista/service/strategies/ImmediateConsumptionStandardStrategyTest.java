@@ -18,9 +18,9 @@ public class ImmediateConsumptionStandardStrategyTest {
 
         ImmediateConsumptionStandardStrategy strategy = new ImmediateConsumptionStandardStrategy(request);
 
-        // Testa a geração do conteúdo para a coluna 0 (esquerda) e coluna 1 (direita)
-        String contentCol0 = strategy.generateLabelContent(0, 0);
-        String contentCol1 = strategy.generateLabelContent(0, 1);
+        // Conteúdo da coluna 0 (esquerda) e da coluna 1 (direita)
+        String contentCol0 = String.join("\n", strategy.document().pages().get(0).stickers().get(0).lines());
+        String contentCol1 = String.join("\n", strategy.document().pages().get(0).stickers().get(1).lines());
 
         assertNotNull(contentCol0);
         assertNotNull(contentCol1);

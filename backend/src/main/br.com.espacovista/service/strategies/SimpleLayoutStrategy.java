@@ -1,4 +1,7 @@
 package service.strategies;
+
+import service.layout.LabelDocument;
+import service.layout.LabelPage;
 import static service.ZplSanitizer.sanitize;
 
 public class SimpleLayoutStrategy implements ILabelStrategy {
@@ -35,26 +38,21 @@ public class SimpleLayoutStrategy implements ILabelStrategy {
     }
 
     @Override
-    public String generateZpl() {
+    public LabelDocument document() {
         int widthMm = sizedWidthMm > 0 ? sizedWidthMm : service.ZplConstants.LABEL_WIDTH_MM_SIXTY_TWO_MM;
         int heightMm = sizedHeightMm > 0 ? sizedHeightMm : service.ZplConstants.LABEL_HEIGHT_MM_SIXTY_TWO_MM;
         int pageWidth = widthMm * service.ZplConstants.DOTS_PER_MM;
         int pageHeight = heightMm * service.ZplConstants.DOTS_PER_MM;
-        String[] fields = {
-                sanitize(this.text.toUpperCase(java.util.Locale.ROOT)),
-                "SETOR: " + sanitize(this.setor.toUpperCase(java.util.Locale.ROOT)),
-                "FAB.: " + sanitize(this.dataFabricacao),
-                "VAL.: " + sanitize(this.dataValidade),
-                "REG.: "
-        };
-        StringBuilder zpl = new StringBuilder();
+        String product = sanitize(this.text.toUpperCase(java.util.Locale.ROOT));
+        String sector = "SETOR: " + sanitize(this.setor.toUpperCase(java.util.Locale.ROOT));
+        String manufacturing = "FAB.: " + sanitize(this.dataFabricacao);
+        String validity = "VAL.: " + sanitize(this.dataValidade);
+        java.util.List<LabelPage> pages = new java.util.ArrayList<>();
         for (int i = 0; i < this.quantity; i++) {
-            fields[4] = "REG.: " + String.format("%05d", this.numeroImpressao + i);
-            zpl.append("^XA\n^CI28\n^PW").append(pageWidth).append("\n^LL").append(pageHeight).append('\n');
-            zpl.append(LabelGrid.home());
-            LabelGrid.append(zpl, 0, pageWidth, pageHeight, fields, 100);
-            zpl.append("^XZ\n");
+            // Cada etiqueta física recebe o próximo registro reservado.
+            String registration = "REG.: " + String.format("%05d", this.numeroImpressao + i);
+            pages.add(LabelPage.single(pageWidth, pageHeight, product, sector, manufacturing, validity, registration));
         }
-        return zpl.toString();
+        return new LabelDocument(pages);
     }
 }

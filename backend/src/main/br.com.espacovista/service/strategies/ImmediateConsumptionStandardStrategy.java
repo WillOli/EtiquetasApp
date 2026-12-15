@@ -14,14 +14,14 @@ public class ImmediateConsumptionStandardStrategy extends AbstractTwoColumnStrat
     }
 
     @Override
-    public String generateLabelContent(int startX, int column) {
+    protected String[] labelLines(int column) {
         int widthMm = widthOf(request);
         String product = sanitize(request.getProductName());
         String manufacturing = sanitize(request.getDataFabricacao() != null && !request.getDataFabricacao().isEmpty()
                 ? service.LabelDateFormatter.format(request.getDataFabricacao())
                 : LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
         String validity = sanitize(service.LabelDateFormatter.format(request.getValidade()));
-        String[] lines = widthMm <= 30
+        return widthMm <= 30
                 ? new String[] {
                     "CONSUMO IMEDIATO",
                     "Produto: " + product,
@@ -34,9 +34,6 @@ public class ImmediateConsumptionStandardStrategy extends AbstractTwoColumnStrat
                     "Fabricação: " + manufacturing,
                     "Validade: " + validity
                 };
-        StringBuilder zpl = new StringBuilder();
-        LabelGrid.append(zpl, startX, widthMm * service.ZplConstants.DOTS_PER_MM, 25 * service.ZplConstants.DOTS_PER_MM, lines, 100);
-        return zpl.toString();
     }
 
     private static int widthOf(ImmediateConsumptionRequest request) {

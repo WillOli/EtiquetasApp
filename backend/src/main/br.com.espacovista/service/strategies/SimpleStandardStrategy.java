@@ -45,7 +45,7 @@ public class SimpleStandardStrategy extends AbstractTwoColumnStrategy {
     protected void beforeGeneration() { currentRegistro = initialRegistro; }
 
     @Override
-    protected String generateLabelContent(int startX, int column) {
+    protected String[] labelLines(int column) {
         java.util.List<String> lines = new java.util.ArrayList<>();
         lines.add(sanitize(this.text.toUpperCase(java.util.Locale.ROOT)));
         if (!this.setor.isEmpty()) {
@@ -53,12 +53,9 @@ public class SimpleStandardStrategy extends AbstractTwoColumnStrategy {
         }
         if (!this.dataFabricacao.isEmpty()) lines.add("FAB.: " + sanitize(this.dataFabricacao));
         if (!this.dataValidade.isEmpty()) lines.add("VAL.: " + sanitize(this.dataValidade));
+        // Cada etiqueta física recebe o próximo registro reservado.
         lines.add("REG.: " + String.format("%05d", this.currentRegistro));
         this.currentRegistro++;
-
-        StringBuilder content = new StringBuilder();
-        LabelGrid.append(content, startX, this.labelWidthMm * DOTS_PER_MM, 25 * DOTS_PER_MM,
-                lines.toArray(String[]::new), 100);
-        return content.toString();
+        return lines.toArray(String[]::new);
     }
 }

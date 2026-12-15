@@ -4,6 +4,7 @@ import config.AppConfig;
 import model.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import service.layout.LabelRenderer;
 import service.strategies.ILabelStrategy;
 import validation.PrintRequestValidator;
 
@@ -60,7 +61,7 @@ public class PrinterService implements LabelPrintingUseCase {
         // Confirma a impressora antes de consumir registros. Falha posterior pode deixar lacunas, nunca reutilizar registros.
         PrintService printer = selectPrinter();
         ILabelStrategy selectedStrategy = strategy.get();
-        String zpl = ZplStyleApplicator.apply(selectedStrategy.generateZpl(), style);
+        String zpl = LabelRenderer.render(selectedStrategy.document(), style);
         logger.debug("ZPL gerado: {}", zpl);
         try {
             sender.send(printer, zpl);

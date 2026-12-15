@@ -1,4 +1,7 @@
 package service.strategies;
+
+import service.layout.LabelDocument;
+import service.layout.LabelPage;
 import static service.ZplSanitizer.sanitize;
 import model.ImmediateConsumptionRequest;
 import java.time.LocalDate;
@@ -22,7 +25,7 @@ public class ImmediateConsumptionLayoutStrategy implements ILabelStrategy {
     }
 
     @Override
-    public String generateZpl() {
+    public LabelDocument document() {
         int widthMm = sizedWidthMm > 0 ? sizedWidthMm : 80;
         int heightMm = sizedHeightMm > 0 ? sizedHeightMm : 25;
         int pageWidth = widthMm * service.ZplConstants.DOTS_PER_MM;
@@ -45,14 +48,7 @@ public class ImmediateConsumptionLayoutStrategy implements ILabelStrategy {
                     (widthMm <= 30 ? "Fab.: " : "Fabricação: ") + dataFabricacao,
                     "Validade: " + validade
                 };
-        StringBuilder zpl = new StringBuilder();
-        int copies = Math.max(1, request.getQuantity());
-        for (int copy = 0; copy < copies; copy++) {
-            zpl.append("^XA\n^CI28\n^PW").append(pageWidth).append("\n^LL").append(pageHeight).append('\n');
-            zpl.append(LabelGrid.home());
-            LabelGrid.append(zpl, 0, pageWidth, pageHeight, lines, 100);
-            zpl.append("^XZ\n");
-        }
-        return zpl.toString();
+        LabelPage page = LabelPage.single(pageWidth, pageHeight, lines);
+        return new LabelDocument(java.util.Collections.nCopies(Math.max(1, request.getQuantity()), page));
     }
 }

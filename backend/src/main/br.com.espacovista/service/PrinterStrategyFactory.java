@@ -23,7 +23,15 @@ public class PrinterStrategyFactory {
                 SequenceManager.getNextSequenceAndIncrement(
                         physicalLabelCount
                 );
+        return getStrategy(request, proximoRegistro);
+    }
 
+    /**
+     * Estratégia da etiqueta simples com um registro inicial já conhecido.
+     * Não consome a sequência: a prévia usa este caminho.
+     */
+    public static ILabelStrategy getStrategy(PrintRequest request, long proximoRegistro) {
+        int requestedQuantity = request.getQuantity();
         if (request.getLabelType() == PrintRequest.LabelType.SIXTY_TWO_MM) {
             return new SimpleLayoutStrategy(
                     request.getText(),

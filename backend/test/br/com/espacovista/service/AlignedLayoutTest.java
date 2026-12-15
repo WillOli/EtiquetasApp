@@ -14,6 +14,8 @@ import service.strategies.ValidadeLayoutStrategy;
 import service.strategies.ValidadeStandardStrategy;
 
 import org.junit.jupiter.api.Test;
+import service.layout.LabelRenderer;
+import service.strategies.ILabelStrategy;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,7 +35,7 @@ class AlignedLayoutTest {
         LabelStyle style = new LabelStyle();
         for (PrintRequest.LabelType type : PrintRequest.LabelType.values()) {
             for (String mode : new String[] {"simple", "validity", "immediate", "production"}) {
-                String styled = ZplStyleApplicator.apply(raw(mode, type), style);
+                String styled = LabelRenderer.render(strategy(mode, type).document(), style);
                 assertTrue(styled.contains("^LH0,0^LS0^LT0"), mode + " " + type + "\n" + styled);
                 for (String page : styled.split("(?=\\^XA)")) {
                     if (page.isBlank()) continue;
@@ -91,17 +93,17 @@ class AlignedLayoutTest {
         return matcher.find() ? Integer.parseInt(matcher.group(1)) : 0;
     }
 
-    private static String raw(String mode, PrintRequest.LabelType type) {
+    private static ILabelStrategy strategy(String mode, PrintRequest.LabelType type) {
         if (mode.equals("simple")) {
             if (type.isDoubleLabel()) {
                 return new SimpleStandardStrategy("Bolo de chocolate", "Confeitaria", "2026-08-01", "2026-08-02", 1L, 1,
-                        type.getWidthMm()).generateZpl();
+                        type.getWidthMm());
             }
             if (type == PrintRequest.LabelType.SIXTY_TWO_MM) {
-                return new SimpleLayoutStrategy("Bolo de chocolate", 1, "Confeitaria", "2026-08-01", "2026-08-02", 1L).generateZpl();
+                return new SimpleLayoutStrategy("Bolo de chocolate", 1, "Confeitaria", "2026-08-01", "2026-08-02", 1L);
             }
             return new SimpleLayoutStrategy("Bolo de chocolate", 1, "Confeitaria", "2026-08-01", "2026-08-02", 1L,
-                    type.getWidthMm(), type.getHeightMm()).generateZpl();
+                    type.getWidthMm(), type.getHeightMm());
         }
         if (mode.equals("validity")) {
             ValidadePrintRequest request = new ValidadePrintRequest();
@@ -111,9 +113,9 @@ class AlignedLayoutTest {
             request.setDataValidade("2026-08-05");
             request.setQuantity(1);
             request.setLabelType(type);
-            if (type.isDoubleLabel()) return new ValidadeStandardStrategy(request).generateZpl();
-            if (type == PrintRequest.LabelType.SIXTY_TWO_MM) return new ValidadeLayoutStrategy(request).generateZpl();
-            return new ValidadeLayoutStrategy(request, type.getWidthMm(), type.getHeightMm()).generateZpl();
+            if (type.isDoubleLabel()) return new ValidadeStandardStrategy(request);
+            if (type == PrintRequest.LabelType.SIXTY_TWO_MM) return new ValidadeLayoutStrategy(request);
+            return new ValidadeLayoutStrategy(request, type.getWidthMm(), type.getHeightMm());
         }
         if (mode.equals("immediate")) {
             ImmediateConsumptionRequest request = new ImmediateConsumptionRequest();
@@ -122,9 +124,9 @@ class AlignedLayoutTest {
             request.setValidade("2026-08-02");
             request.setQuantity(1);
             request.setLabelType(type);
-            if (type.isDoubleLabel()) return new ImmediateConsumptionStandardStrategy(request).generateZpl();
-            if (type == PrintRequest.LabelType.SIXTY_TWO_MM) return new ImmediateConsumptionLayoutStrategy(request).generateZpl();
-            return new ImmediateConsumptionLayoutStrategy(request, type.getWidthMm(), type.getHeightMm()).generateZpl();
+            if (type.isDoubleLabel()) return new ImmediateConsumptionStandardStrategy(request);
+            if (type == PrintRequest.LabelType.SIXTY_TWO_MM) return new ImmediateConsumptionLayoutStrategy(request);
+            return new ImmediateConsumptionLayoutStrategy(request, type.getWidthMm(), type.getHeightMm());
         }
         ProductionRequest request = new ProductionRequest();
         request.setProductName("Frango Picado Temperado");
@@ -134,6 +136,6 @@ class AlignedLayoutTest {
         request.setHorarioDescarte("18:30");
         request.setQuantity(1);
         request.setLabelType(type);
-        return new ProductionLayoutStrategy(request).generateZpl();
+        return new ProductionLayoutStrategy(request);
     }
 }

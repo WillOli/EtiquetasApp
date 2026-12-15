@@ -14,27 +14,21 @@ public class ValidadeStandardStrategy extends AbstractTwoColumnStrategy {
     }
 
     @Override
-    protected String generateLabelContent(int startX, int column) {
-        int widthMm = widthOf(request);
-        boolean narrow = widthMm <= 30;
+    protected String[] labelLines(int column) {
         String product = sanitize(request.getProductName());
-        String[] lines = narrow
-                ? new String[] {
-                    product,
-                    "Fab.: " + sanitize(formatData(request.getDataFabricacao())),
-                    "Abert.: " + sanitize(formatData(request.getDataAbertura())),
-                    "Val.: " + sanitize(formatData(request.getDataValidade()))
-                }
-                : new String[] {
-                    "Produto: " + product,
-                    "Fab.: " + sanitize(formatData(request.getDataFabricacao())),
-                    "Abert.: " + sanitize(formatData(request.getDataAbertura())),
-                    "Val.: " + sanitize(formatData(request.getDataValidade()))
-                };
-        StringBuilder zpl = new StringBuilder();
-        if (narrow) zpl.append("^FXVALIDITY_DOUBLE^FS\n");
-        LabelGrid.append(zpl, startX, widthMm * DOTS_PER_MM, 25 * DOTS_PER_MM, lines, 100);
-        return zpl.toString();
+        boolean narrow = widthOf(request) <= 30;
+        return new String[] {
+                narrow ? product : "Produto: " + product,
+                "Fab.: " + sanitize(formatData(request.getDataFabricacao())),
+                "Abert.: " + sanitize(formatData(request.getDataAbertura())),
+                "Val.: " + sanitize(formatData(request.getDataValidade()))
+        };
+    }
+
+    /** Na dupla de 25 mm o laboratório permite alinhar cada posição de um jeito. */
+    @Override
+    protected boolean independentAlignment() {
+        return widthOf(request) <= 30;
     }
 
     private static int widthOf(ValidadePrintRequest request) {

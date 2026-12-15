@@ -1,4 +1,8 @@
 package service.strategies;
+
+import service.layout.LabelDocument;
+import service.layout.LabelPage;
+import service.layout.Sticker;
 import static service.ZplSanitizer.sanitize;
 
 import model.ProductionRequest;
@@ -12,7 +16,7 @@ public class ProductionLayoutStrategy implements ILabelStrategy {
     }
 
     @Override
-    public String generateZpl() {
+    public LabelDocument document() {
         if (request.getLabelType() != null && request.getLabelType().isNewStockType()) {
             return generateForNewStock();
         }
@@ -32,15 +36,12 @@ public class ProductionLayoutStrategy implements ILabelStrategy {
                 "Hora Prep: " + sanitize(horaPrep),
                 "Descarte: " + sanitize(horaDesc)
         };
-        StringBuilder one = new StringBuilder();
-        one.append("^XA\n^CI28\n^PW640\n^LL240\n");
-        one.append(LabelGrid.home());
-        LabelGrid.append(one, 0, 640, 240, lines, 100);
-        one.append("^XZ\n");
-        return one.toString().repeat(Math.max(1, request.getQuantity()));
+        // Etiqueta contínua de 80 × 30 mm.
+        LabelPage page = LabelPage.single(640, 240, lines);
+        return new LabelDocument(java.util.Collections.nCopies(Math.max(1, request.getQuantity()), page));
     }
 
-    private String generateForNewStock() {
+    private LabelDocument generateForNewStock() {
         var type = request.getLabelType();
         int labelWidth = type.getWidthMm() * service.ZplConstants.DOTS_PER_MM;
         int labelHeight = type.getHeightMm() * service.ZplConstants.DOTS_PER_MM;
@@ -63,17 +64,12 @@ public class ProductionLayoutStrategy implements ILabelStrategy {
                 sanitize(prepTimeLabel + prepTime),
                 sanitize(discardLabel + discardTime)
         };
-        StringBuilder zpl = new StringBuilder();
-        int copies = Math.max(1, request.getQuantity());
-        for (int copy = 0; copy < copies; copy++) {
-            zpl.append("^XA\n^CI28\n^PW").append(pageWidth).append("\n^LL").append(labelHeight).append('\n');
-            zpl.append(LabelGrid.home());
-            for (int column = 0; column < columns; column++) {
-                LabelGrid.append(zpl, column * (labelWidth + gap), labelWidth, labelHeight, lines, 100);
-            }
-            zpl.append("^XZ\n");
+        java.util.List<Sticker> stickers = new java.util.ArrayList<>();
+        for (int column = 0; column < columns; column++) {
+            stickers.add(new Sticker(column * (labelWidth + gap), labelWidth, labelHeight, java.util.List.of(lines)));
         }
-        return zpl.toString();
+        LabelPage page = new LabelPage(pageWidth, labelHeight, columns, stickers, false);
+        return new LabelDocument(java.util.Collections.nCopies(Math.max(1, request.getQuantity()), page));
     }
 
     private String formatData(String dateStr) {

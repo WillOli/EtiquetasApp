@@ -273,15 +273,6 @@ footer {
     border-right: 1px dashed #64748B;
 }
 
-#previewPage[data-label-type="DOUBLE_25X25"] .preview-labels[data-format="double"] {
-    justify-content: flex-start;
-    gap: 2.38095%;
-}
-
-#previewPage[data-label-type="DOUBLE_25X25"] .label-preview {
-    flex: 0 0 47.61905%;
-}
-
 .label-preview[data-layout^="double-"] .label-preview-position {
     display: none;
 }
@@ -342,17 +333,17 @@ footer {
 .label-preview[data-alignment="center"] { text-align: center; }
 .label-preview[data-alignment="right"] { text-align: right; }
 
+.preview-error {
+    margin: auto;
+    padding: 0.5rem;
+    color: #B91C1C;
+    font-size: 0.8rem;
+    text-align: center;
+}
+
 .label-preview-content {
     width: 100%;
     min-width: 0;
-}
-
-.label-preview-heading {
-    font-size: calc(0.66rem * var(--preview-font-scale));
-    font-weight: 800;
-    line-height: 1.1;
-    overflow-wrap: anywhere;
-    word-break: normal;
 }
 
 .label-preview-fields {

@@ -66,6 +66,7 @@ public final class Main {
           .post("/print-validade", controller::handleValidadePrintRequest)
           .post("/print-consumo-imediato", controller::handleImmediateConsumptionRequest)
           .post("/print-producao", controller::handleProductionRequest)
+          .post("/preview/{mode}", controller::handlePreview)
           .get("/", ctx -> ctx.redirect("/web/index.html"));
     }
 

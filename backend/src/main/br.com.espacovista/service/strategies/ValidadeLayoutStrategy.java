@@ -1,4 +1,7 @@
 package service.strategies;
+
+import service.layout.LabelDocument;
+import service.layout.LabelPage;
 import static service.ZplSanitizer.sanitize;
 
 import model.ValidadePrintRequest;
@@ -22,7 +25,7 @@ public class ValidadeLayoutStrategy implements ILabelStrategy {
     }
 
     @Override
-    public String generateZpl() {
+    public LabelDocument document() {
         int widthMm = sizedWidthMm > 0 ? sizedWidthMm : LABEL_WIDTH_MM_SIXTY_TWO_MM;
         int heightMm = sizedHeightMm > 0 ? sizedHeightMm : LABEL_HEIGHT_MM_SIXTY_TWO_MM;
         int pageWidth = widthMm * DOTS_PER_MM;
@@ -43,15 +46,9 @@ public class ValidadeLayoutStrategy implements ILabelStrategy {
                     (widthMm <= 30 ? "Abert.: " : "Abertura: ") + sanitize(formatData(request.getDataAbertura())),
                     (widthMm <= 30 ? "Val.: " : "Validade: ") + sanitize(formatData(request.getDataValidade()))
                 };
-        StringBuilder zpl = new StringBuilder();
         int quantity = request.getQuantity() > 0 ? request.getQuantity() : 1;
-        for (int copy = 0; copy < quantity; copy++) {
-            zpl.append("^XA\n^CI28\n^PW").append(pageWidth).append("\n^LL").append(pageHeight).append('\n');
-            zpl.append(LabelGrid.home());
-            LabelGrid.append(zpl, 0, pageWidth, pageHeight, lines, 100);
-            zpl.append("^XZ\n");
-        }
-        return zpl.toString();
+        LabelPage page = LabelPage.single(pageWidth, pageHeight, lines);
+        return new LabelDocument(java.util.Collections.nCopies(quantity, page));
     }
 
     private String formatData(String dateStr) {
