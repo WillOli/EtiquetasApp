@@ -1,7 +1,11 @@
 package service;
 
 import model.LabelStyle;
+import service.strategies.LabelGrid;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -68,8 +72,8 @@ final class ZplStyleApplicator {
                     : valueOr(style.getFirstLabelOffsetYmm(), style.getOffsetYmm()))
                     : style.getOffsetYmm();
             String selectedAlignment = validityDoubleLabels25x25
-                    ? (secondLabel ? valueOr(style.getSecondLabelAlignment(), "right")
-                    : valueOr(style.getFirstLabelAlignment(), "left"))
+                    ? (secondLabel ? valueOr(style.getSecondLabelAlignment(), style.getAlignment())
+                    : valueOr(style.getFirstLabelAlignment(), style.getAlignment()))
                     : style.getAlignment();
             int fieldOffsetX = (int) Math.round(selectedOffsetX * ZplConstants.DOTS_PER_MM);
             int fieldOffsetY = (int) Math.round(selectedOffsetY * ZplConstants.DOTS_PER_MM);
@@ -83,16 +87,15 @@ final class ZplStyleApplicator {
                 width = 152;
             } else if (doubleLabels40x25) {
                 // Cada coluna mede 320 dots; o vão central tem 10 dots.
-                // Ajusta a caixa dentro da etiqueta e reduz a largura disponível ao mover para a direita.
-                int localX = Math.max(0, Math.min(312,
-                        8 + (int) Math.round(selectedOffsetX * ZplConstants.DOTS_PER_MM)));
+                // A caixa fica 3 mm dentro da etiqueta e encolhe se o laboratório empurrar para a direita.
+                int shift = (int) Math.round(selectedOffsetX * ZplConstants.DOTS_PER_MM);
+                int localX = Math.max(0, Math.min(320 - LabelGrid.MARGIN, LabelGrid.MARGIN + shift));
                 x = doubleColumnStart + localX;
-                width = 312 - localX;
+                width = 320 - LabelGrid.MARGIN - localX;
             } else if (pageWidth == 400) {
-                // Etiqueta simples horizontal: o bloco usa a largura física.
-                // O ajuste horizontal do laboratório é aplicado em ^LS, fora do ^FO.
-                x = 0;
-                width = pageWidth;
+                // 50 mm: 3 mm de margem. O deslocamento horizontal do laboratório continua no ^LS.
+                x = LabelGrid.MARGIN;
+                width = pageWidth - LabelGrid.MARGIN * 2;
             } else if (simpleContinuous80x25) {
                 x = 24 + offsetX;
                 width = Math.max(1, 592 - offsetX);
@@ -132,7 +135,7 @@ final class ZplStyleApplicator {
         }
         fields.appendTail(positioned);
 
-        String result = positioned.toString();
+        String result = clampFontsToTheNextRow(positioned.toString(), pageLength);
         if (pageWidth == 400) result = applyHorizontalLabelShift(result, offsetX);
         if ("solid".equals(style.getBorder()) && pageWidth > 0 && pageLength > 0) {
             String borderCommands = pageWidth == 660
@@ -144,6 +147,47 @@ final class ZplStyleApplicator {
             if (end >= 0) result = result.substring(0, end) + borderCommands + result.substring(end);
         }
         return result;
+    }
+
+    /** Reduz a fonte quando o bloco, já escalado, cruzaria a linha seguinte ou o fim da etiqueta. */
+    private static String clampFontsToTheNextRow(String page, int pageLength) {
+        if (pageLength <= 0) return page;
+        Pattern placed = Pattern.compile(
+                "\\^FO(-?\\d+),(-?\\d+)\\^A([A-Z0-9])([NRI]),(\\d+),(\\d+)\\^FB(\\d+),(\\d+),");
+        Matcher matcher = placed.matcher(page);
+        List<int[]> fields = new ArrayList<>();
+        while (matcher.find()) {
+            fields.add(new int[] {
+                    matcher.start(5), matcher.end(5), matcher.start(6), matcher.end(6),
+                    Integer.parseInt(matcher.group(1)), Integer.parseInt(matcher.group(2)),
+                    Integer.parseInt(matcher.group(5)), Integer.parseInt(matcher.group(8))
+            });
+        }
+        fields.sort(Comparator.comparingInt((int[] field) -> field[4]).thenComparingInt(field -> field[5]));
+        List<int[]> edits = new ArrayList<>();
+        for (int i = 0; i < fields.size(); i++) {
+            int[] field = fields.get(i);
+            int nextY = pageLength;
+            for (int j = i + 1; j < fields.size(); j++) {
+                if (fields.get(j)[4] == field[4]) {
+                    nextY = fields.get(j)[5];
+                    break;
+                }
+            }
+            int lines = Math.max(1, field[7]);
+            int maxFont = Math.max(8, (nextY - field[5] - 4) / lines);
+            if (field[6] > maxFont) edits.add(new int[] { field[0], field[1], field[2], field[3], maxFont });
+        }
+        if (edits.isEmpty()) return page;
+        StringBuilder out = new StringBuilder(page);
+        List<int[]> spans = new ArrayList<>();
+        for (int[] edit : edits) {
+            spans.add(new int[] { edit[0], edit[1], edit[4] });
+            spans.add(new int[] { edit[2], edit[3], edit[4] });
+        }
+        spans.sort(Comparator.comparingInt((int[] span) -> span[0]).reversed());
+        for (int[] span : spans) out.replace(span[0], span[1], Integer.toString(span[2]));
+        return out.toString();
     }
 
     private static String applyHorizontalLabelShift(String page, int offsetDots) {

@@ -25,7 +25,7 @@ class ZplStyleApplicatorTest {
 
         assertTrue(styled.contains("^PW400"), styled);
         assertTrue(styled.contains("^LS40^LT0"), styled);
-        assertTrue(styled.contains("^FO0,20^A0N,20,20^FB400,1,0,R,0^FDProduto^FS"), styled);
+        assertTrue(styled.contains("^FO24,20^A0N,20,20^FB352,1,0,R,0^FDProduto^FS"), styled);
     }
 
     @Test
@@ -33,7 +33,7 @@ class ZplStyleApplicatorTest {
         String styled = apply("center", "^XA\n^PW400\n^LL200\n"
                 + "^FO20,20^A0N,20,20^FB360,1,0,L,0^FDProduto^FS\n^XZ");
 
-        assertTrue(styled.contains("^FO0,20^A0N,20,20^FB400,1,0,C,0^FDProduto^FS"), styled);
+        assertTrue(styled.contains("^FO24,20^A0N,20,20^FB352,1,0,C,0^FDProduto^FS"), styled);
     }
 
     @Test
@@ -41,7 +41,7 @@ class ZplStyleApplicatorTest {
         String styled = apply("left", "^XA\n^PW400\n^LL200\n"
                 + "^FO20,20^A0N,20,20^FB360,1,0,C,0^FDProduto^FS\n^XZ");
 
-        assertTrue(styled.contains("^FO0,20^A0N,20,20^FB400,1,0,L,0^FDProduto^FS"), styled);
+        assertTrue(styled.contains("^FO24,20^A0N,20,20^FB352,1,0,L,0^FDProduto^FS"), styled);
     }
 
     @Test
@@ -70,6 +70,24 @@ class ZplStyleApplicatorTest {
 
         assertEquals(4, countFields(styled, 24, 'L'), styled);
         assertEquals(4, countFields(styled, 234, 'R'), styled);
+    }
+
+    @Test
+    void validityDoubleUsesTheSharedAlignmentWhenEachSideHasNoChoice() {
+        ValidadePrintRequest request = new ValidadePrintRequest();
+        request.setProductName("Bolo de teste");
+        request.setDataFabricacao("2026-08-01");
+        request.setDataAbertura("2026-08-02");
+        request.setDataValidade("2026-08-03");
+        request.setQuantity(1);
+        request.setLabelType(PrintRequest.LabelType.DOUBLE_25X25);
+        LabelStyle style = new LabelStyle();
+        style.setAlignment("center");
+
+        String styled = ZplStyleApplicator.apply(new ValidadeStandardStrategy(request).generateZpl(), style);
+
+        assertEquals(4, countFields(styled, 24, 'C'), styled);
+        assertEquals(4, countFields(styled, 234, 'C'), styled);
     }
 
     @Test
@@ -123,9 +141,9 @@ class ZplStyleApplicatorTest {
         style.setAlignment("right");
 
         String styled = ZplStyleApplicator.apply(raw, style);
-        assertEquals(5, countFields(styled, 8, 304, 'R'), styled);
-        assertEquals(5, countFields(styled, 338, 304, 'R'), styled);
-        assertTrue(styled.contains("^FB304,"), styled);
+        assertEquals(5, countFields(styled, 24, 272, 'R'), styled);
+        assertEquals(5, countFields(styled, 354, 272, 'R'), styled);
+        assertTrue(styled.contains("^FB272,"), styled);
     }
 
     @Test
@@ -143,10 +161,10 @@ class ZplStyleApplicatorTest {
 
         String validityZpl = ZplStyleApplicator.apply(new ValidadeStandardStrategy(validity).generateZpl(), style);
         String immediateZpl = ZplStyleApplicator.apply(new ImmediateConsumptionStandardStrategy(immediate).generateZpl(), style);
-        assertEquals(4, countFields(validityZpl, 8, 304, 'L'), validityZpl);
-        assertEquals(4, countFields(validityZpl, 338, 304, 'L'), validityZpl);
-        assertEquals(4, countFields(immediateZpl, 8, 304, 'L'), immediateZpl);
-        assertEquals(4, countFields(immediateZpl, 338, 304, 'L'), immediateZpl);
+        assertEquals(4, countFields(validityZpl, 24, 272, 'L'), validityZpl);
+        assertEquals(4, countFields(validityZpl, 354, 272, 'L'), validityZpl);
+        assertEquals(4, countFields(immediateZpl, 24, 272, 'L'), immediateZpl);
+        assertEquals(4, countFields(immediateZpl, 354, 272, 'L'), immediateZpl);
     }
 
     private String doubleLabelZpl(String mode) {

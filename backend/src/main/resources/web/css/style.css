@@ -282,7 +282,7 @@ footer {
     flex: 0 0 47.61905%;
 }
 
-.label-preview[data-layout^="double-25x25-"] .label-preview-position {
+.label-preview[data-layout^="double-"] .label-preview-position {
     display: none;
 }
 

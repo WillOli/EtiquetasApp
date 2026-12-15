@@ -16,8 +16,6 @@ public class ProductionLayoutStrategy implements ILabelStrategy {
         if (request.getLabelType() != null && request.getLabelType().isNewStockType()) {
             return generateForNewStock();
         }
-        StringBuilder zpl = new StringBuilder();
-
         // Converte "2026-08-31" para "31/08/2026" diretamente via String
         String dataPrep = formatData(request.getDataPreparacao());
         String dataVal = formatData(request.getDataValidade());
@@ -26,28 +24,20 @@ public class ProductionLayoutStrategy implements ILabelStrategy {
         String horaPrep = formatHora(request.getHorarioPreparo());
         String horaDesc = formatHora(request.getHorarioDescarte());
 
-        zpl.append("^XA\n^CI28\n");
-        zpl.append("^PW640\n");
-        zpl.append("^LL240\n");
-
-        int leftInset = 20;
-        int pageContentWidth = 600;
         String[] lines = {
+                "ETIQUETA DE PRODUCAO",
                 "Produto: " + sanitize(request.getProductName()),
                 "Data Prep: " + sanitize(dataPrep),
                 "Validade: " + sanitize(dataVal),
                 "Hora Prep: " + sanitize(horaPrep),
                 "Descarte: " + sanitize(horaDesc)
         };
-
-        appendCenteredField(zpl, leftInset, 10, pageContentWidth, 24, "ETIQUETA DE PRODUCAO");
-        for (int row = 0; row < lines.length; row++) {
-            appendCenteredField(zpl, leftInset, 48 + row * 38, pageContentWidth, 22, lines[row]);
-        }
-
-        zpl.append("^XZ\n");
-
-        return zpl.toString().repeat(request.getQuantity());
+        StringBuilder one = new StringBuilder();
+        one.append("^XA\n^CI28\n^PW640\n^LL240\n");
+        one.append(LabelGrid.home());
+        LabelGrid.append(one, 0, 640, 240, lines, 100);
+        one.append("^XZ\n");
+        return one.toString().repeat(Math.max(1, request.getQuantity()));
     }
 
     private String generateForNewStock() {
@@ -67,46 +57,23 @@ public class ProductionLayoutStrategy implements ILabelStrategy {
         String discardLabel = type.getWidthMm() <= 30 ? "Desc.: " : "Descarte: ";
         String[] lines = {
                 "ETIQUETA DE PRODUÇÃO",
-                "Produto: " + request.getProductName(),
-                prepLabel + prepDate,
-                valLabel + valDate,
-                prepTimeLabel + prepTime,
-                discardLabel + discardTime
+                "Produto: " + sanitize(request.getProductName()),
+                sanitize(prepLabel + prepDate),
+                sanitize(valLabel + valDate),
+                sanitize(prepTimeLabel + prepTime),
+                sanitize(discardLabel + discardTime)
         };
         StringBuilder zpl = new StringBuilder();
-        for (int copy = 0; copy < request.getQuantity(); copy++) {
+        int copies = Math.max(1, request.getQuantity());
+        for (int copy = 0; copy < copies; copy++) {
             zpl.append("^XA\n^CI28\n^PW").append(pageWidth).append("\n^LL").append(labelHeight).append('\n');
-            if (type == model.PrintRequest.LabelType.DOUBLE_25X25) zpl.append("^LH0,0^LS0^LT0\n");
+            zpl.append(LabelGrid.home());
             for (int column = 0; column < columns; column++) {
-                int horizontalInset = type == model.PrintRequest.LabelType.DOUBLE_25X25
-                        ? 24 : Math.max(6, labelWidth / 20);
-                int x = column * (labelWidth + gap) + horizontalInset;
-                int width = labelWidth - 2 * horizontalInset;
-                int inset = type == model.PrintRequest.LabelType.DOUBLE_25X25
-                        ? 18 : Math.max(8, labelHeight / 20);
-                int rowHeight = (labelHeight - 2 * inset) / lines.length;
-                for (int row = 0; row < lines.length; row++) {
-                    int maximum = Math.min(24, Math.max(12, rowHeight - 6));
-                    int font = fitFont(lines[row], maximum, width);
-                    zpl.append(String.format("^FO%d,%d^A0N,%d,%d^FB%d,1,0,C,0^FD%s^FS\n",
-                            x, inset + row * rowHeight, font, font, width, sanitize(lines[row])));
-                }
+                LabelGrid.append(zpl, column * (labelWidth + gap), labelWidth, labelHeight, lines, 100);
             }
             zpl.append("^XZ\n");
         }
         return zpl.toString();
-    }
-
-    private int fitFont(String value, int maximum, int width) {
-        if (value == null || value.isBlank()) return maximum;
-        int estimated = (int) (width * 0.88 / (value.length() * 0.62));
-        return Math.max(10, Math.min(maximum, estimated));
-    }
-
-    private void appendCenteredField(StringBuilder zpl, int x, int y, int width, int maximumFont, String value) {
-        int font = fitFont(value, maximumFont, width);
-        zpl.append(String.format("^FO%d,%d^A0N,%d,%d^FB%d,1,0,C,0^FD%s^FS\n",
-                x, y, font, font, width, value));
     }
 
     private String formatData(String dateStr) {

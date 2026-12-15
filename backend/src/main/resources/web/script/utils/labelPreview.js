@@ -39,6 +39,60 @@ function safeReadStyle(mode, labelType) {
     }
 }
 
+function stickerDots(mode, labelType) {
+    if (labelType === 'DOUBLE_25X25') return { width: 200, height: 200 };
+    if (labelType === 'STANDARD') return { width: 320, height: 200 };
+    if (labelType === 'SINGLE_30X50') return { width: 400, height: 240 };
+    if (labelType === 'SINGLE_25X50') return { width: 400, height: 200 };
+    if (mode === 'PRODUCTION') return { width: 640, height: 240 };
+    return { width: 640, height: 200 };
+}
+
+function labelBand(height, count) {
+    const inner = Math.max(count, height - 14);
+    return Math.max(1, Math.floor(inner / Math.max(1, count)));
+}
+
+function labelRows(height, count) {
+    const band = labelBand(height, count);
+    const inner = Math.max(count, height - 14);
+    const origin = 8 + Math.floor((inner - band * count) / 2);
+    return Array.from({ length: count }, (_, index) => origin + index * band);
+}
+
+function charsPerLine(printedFont, width) {
+    return Math.max(1, Math.floor(width * 0.90 / (printedFont * 0.64)));
+}
+
+function textLineCount(text, printedFont, width) {
+    const value = text || '';
+    if (!value || printedFont <= 0) return 1;
+    return Math.max(1, Math.ceil(value.length / charsPerLine(printedFont, width)));
+}
+
+/** Mesma conta de LabelGrid.java: uma linha quando a fonte continua legível. */
+function placeText(text, width, band) {
+    const room = Math.max(8, band - 4);
+    const maxEmit = Math.max(8, Math.min(22, room));
+    let oneLine = 0;
+    for (let font = maxEmit; font >= 8; font -= 1) {
+        if (font > room) continue;
+        if (textLineCount(text, font, width) === 1) {
+            oneLine = font;
+            break;
+        }
+    }
+    if (oneLine >= 10) return { font: oneLine, lines: 1 };
+    for (let font = maxEmit; font >= 8; font -= 1) {
+        if (font > room) continue;
+        const lines = textLineCount(text, font, width);
+        if (lines >= 1 && lines * font <= room) return { font, lines };
+    }
+    const font = 8;
+    const lines = Math.max(1, Math.min(textLineCount(text, font, width), Math.max(1, Math.floor(room / font))));
+    return { font, lines };
+}
+
 function formatDate(value) {
     if (!value) return 'DD/MM/AAAA';
     const parts = value.split('-');
@@ -57,87 +111,70 @@ function currentValue(id, fallback) {
 }
 
 function getPreviewLayout(mode, labelType) {
-    const isDouble = ['STANDARD', 'DOUBLE_25X25'].includes(labelType);
+    const narrow = labelType === 'DOUBLE_25X25';
     if (mode === 'VALIDITY') {
-        const fields = isDouble
-            ? [
-                ['Produto', currentValue('productName', 'Seu produto'), true],
-                [labelType === 'DOUBLE_25X25' ? 'Fab' : 'Fab.', formatDate(document.getElementById('validityFabDate')?.value)],
-                [labelType === 'DOUBLE_25X25' ? 'Abert' : 'Abert.', formatDate(document.getElementById('validityOpenDate')?.value)],
-                [labelType === 'DOUBLE_25X25' ? 'Val' : 'Val.', formatDate(document.getElementById('validityExpirationDate')?.value)],
-            ]
-            : [
-                ['Produto', currentValue('productName', 'Seu produto'), true],
-                ['Fabricacao', formatDate(document.getElementById('validityFabDate')?.value)],
-                ['Data Abertura', formatDate(document.getElementById('validityOpenDate')?.value)],
-                ['Validade (aberto)', formatDate(document.getElementById('validityExpirationDate')?.value)],
-            ];
+        const product = currentValue('productName', 'Seu produto');
+        const fab = formatDate(document.getElementById('validityFabDate')?.value);
+        const open = formatDate(document.getElementById('validityOpenDate')?.value);
+        const exp = formatDate(document.getElementById('validityExpirationDate')?.value);
+        if (narrow) {
+            return { name: 'Etiqueta de Validade', emphasis: false, lines: [product, `Fab.: ${fab}`, `Abert.: ${open}`, `Val.: ${exp}`] };
+        }
+        if (labelType === 'STANDARD') {
+            return { name: 'Etiqueta de Validade', emphasis: false, lines: [`Produto: ${product}`, `Fab.: ${fab}`, `Abert.: ${open}`, `Val.: ${exp}`] };
+        }
+        if (labelType === 'SIXTY_TWO_MM') {
+            return {
+                name: 'Etiqueta de Validade',
+                emphasis: true,
+                lines: ['ETIQUETA DE VALIDADE', `Produto: ${product}`, `Fabricacao: ${fab}`, `Data Abertura: ${open}`, `Validade (aberto): ${exp}`],
+            };
+        }
         return {
             name: 'Etiqueta de Validade',
-            heading: isDouble ? '' : 'ETIQUETA DE VALIDADE',
-            fields,
+            emphasis: true,
+            lines: ['ETIQUETA DE VALIDADE', `Produto: ${product}`, `Fabricação: ${fab}`, `Abertura: ${open}`, `Validade: ${exp}`],
         };
     }
 
     if (mode === 'IMMEDIATE_CONSUMPTION') {
-        const fields = isDouble
-            ? [
-                ['Produto', currentValue('immediateProductName', 'Seu produto'), true],
-                ['Fabricação', formatDate(document.getElementById('immediateFabDate')?.value)],
-                ['Validade', formatDate(document.getElementById('immediateValDate')?.value)],
-            ]
-            : [
-                ['Produto', currentValue('immediateProductName', 'Seu produto'), true],
-                ['Data de Fabricação', formatDate(document.getElementById('immediateFabDate')?.value)],
-                ['Validade', formatDate(document.getElementById('immediateValDate')?.value)],
-            ];
-        return {
-            name: 'Consumo Imediato',
-            heading: 'CONSUMO IMEDIATO',
-            fields,
-        };
+        const product = currentValue('immediateProductName', 'Seu produto');
+        const fab = formatDate(document.getElementById('immediateFabDate')?.value);
+        const exp = formatDate(document.getElementById('immediateValDate')?.value);
+        const fabrication = narrow ? `Fab.: ${fab}` : labelType === 'SIXTY_TWO_MM' ? `Data de Fabricação: ${fab}` : `Fabricação: ${fab}`;
+        const validity = narrow ? `Val.: ${exp}` : `Validade: ${exp}`;
+        return { name: 'Consumo Imediato', emphasis: true, lines: ['CONSUMO IMEDIATO', `Produto: ${product}`, fabrication, validity] };
     }
 
     if (mode === 'PRODUCTION') {
+        const product = currentValue('prod-product-name', 'Seu produto');
+        const prep = formatDate(document.getElementById('prod-data-prep')?.value);
+        const val = formatDate(document.getElementById('prod-data-val')?.value);
+        const hora = formatTime(document.getElementById('prod-hora-prep')?.value);
+        const desc = formatTime(document.getElementById('prod-hora-desc')?.value);
+        if (narrow) {
+            return {
+                name: 'Etiqueta de Produção',
+                emphasis: true,
+                lines: ['ETIQUETA DE PRODUÇÃO', `Produto: ${product}`, `Prep.: ${prep}`, `Val.: ${val}`, `H. Prep.: ${hora}`, `Desc.: ${desc}`],
+            };
+        }
         return {
             name: 'Etiqueta de Produção',
-            heading: 'ETIQUETA DE PRODUCAO',
-            fields: [
-                ['Produto', currentValue('prod-product-name', 'Seu produto'), true],
-                [labelType === 'DOUBLE_25X25' ? 'Prep.' : 'Data Prep', formatDate(document.getElementById('prod-data-prep')?.value)],
-                [labelType === 'DOUBLE_25X25' ? 'Val.' : 'Validade', formatDate(document.getElementById('prod-data-val')?.value)],
-                [labelType === 'DOUBLE_25X25' ? 'H. Prep.' : 'Hora Prep', formatTime(document.getElementById('prod-hora-prep')?.value)],
-                [labelType === 'DOUBLE_25X25' ? 'Desc.' : 'Descarte', formatTime(document.getElementById('prod-hora-desc')?.value)],
+            emphasis: true,
+            lines: [
+                labelType === 'SIXTY_TWO_MM' ? 'ETIQUETA DE PRODUCAO' : 'ETIQUETA DE PRODUÇÃO',
+                `Produto: ${product}`, `Data Prep: ${prep}`, `Validade: ${val}`, `Hora Prep: ${hora}`, `Descarte: ${desc}`,
             ],
         };
     }
 
+    const product = currentValue('labelText', 'Seu produto').toLocaleUpperCase('pt-BR');
+    const setor = currentValue('labelSetor', 'CONFEITARIA').toLocaleUpperCase('pt-BR');
     return {
         name: 'Etiqueta Simples',
-        heading: '',
-        fields: isDouble
-            ? [
-                ['Produto', currentValue('labelText', 'Seu produto').toLocaleUpperCase('pt-BR'), true],
-                ['Setor', currentValue('labelSetor', 'CONFEITARIA').toLocaleUpperCase('pt-BR')],
-                ['Fab.', formatDate(document.getElementById('labelFabDate')?.value)],
-                ['Val.', formatDate(document.getElementById('labelValDate')?.value)],
-                ['Reg.', '00001'],
-            ]
-            : labelType === 'SIXTY_TWO_MM'
-            ? [
-                ['Produto', currentValue('labelText', 'Seu produto').toLocaleUpperCase('pt-BR'), true],
-                ['SETOR', currentValue('labelSetor', 'CONFEITARIA').toLocaleUpperCase('pt-BR')],
-                ['FAB.', formatDate(document.getElementById('labelFabDate')?.value)],
-                ['VAL.', formatDate(document.getElementById('labelValDate')?.value)],
-                ['REG.', '00001'],
-            ]
-            : [
-                ['Produto', currentValue('labelText', 'Seu produto').toLocaleUpperCase('pt-BR'), true],
-                ['Setor', currentValue('labelSetor', 'CONFEITARIA').toLocaleUpperCase('pt-BR')],
-                ['Fabricação', formatDate(document.getElementById('labelFabDate')?.value)],
-                ['Validade', formatDate(document.getElementById('labelValDate')?.value)],
-                ['Registro', '00001'],
-            ],
+        emphasis: false,
+        lines: [product, `SETOR: ${setor}`, `FAB.: ${formatDate(document.getElementById('labelFabDate')?.value)}`, `VAL.: ${formatDate(document.getElementById('labelValDate')?.value)}`, 'REG.: 00001'],
     };
 }
 
@@ -360,240 +397,74 @@ export function initLabelPreview(getMode) {
 
             const content = document.createElement('div');
             content.className = 'label-preview-content';
-            const edgeSafeSimple = mode === 'SIMPLE' && labelType === 'SIXTY_TWO_MM';
-            const validityContinuous = mode === 'VALIDITY' && labelType === 'SIXTY_TWO_MM';
-            const validityDouble = mode === 'VALIDITY' && labelType === 'DOUBLE_25X25';
-            const immediateContinuous = mode === 'IMMEDIATE_CONSUMPTION' && labelType === 'SIXTY_TWO_MM';
-            const productionContinuous = mode === 'PRODUCTION' && labelType === 'SIXTY_TWO_MM';
             const edgeSafeDouble = labelType === 'DOUBLE_25X25';
-            const printableWidthMm = dimensions.width - (edgeSafeSimple || edgeSafeDouble ? 6 : 0);
-            const printableHeightMm = dimensions.height - (edgeSafeSimple ? 2 : 0);
             const cardOffsetX = edgeSafeDouble
                 ? Math.max(-3, Math.min(3, style[individualOffsets[index < 1 ? 0 : 2]]))
                 : style.offsetXmm;
             const cardOffsetY = edgeSafeDouble ? style[individualOffsets[index < 1 ? 1 : 3]] : style.offsetYmm;
-            content.style.transform = `translate(${cardOffsetX / printableWidthMm * 100}%, ${cardOffsetY / printableHeightMm * 100}%)`;
-
-            if (layout.heading) {
-                const heading = document.createElement('div');
-                heading.className = 'label-preview-heading';
-                heading.textContent = layout.heading;
-                content.appendChild(heading);
-            }
-
+            const sticker = stickerDots(mode, labelType);
             const fields = document.createElement('div');
             fields.className = 'label-preview-fields';
-            layout.fields.forEach(([key, value], rowIndex) => {
+            const band = labelBand(sticker.height, layout.lines.length);
+            const grid = labelRows(sticker.height, layout.lines.length);
+            const spacingFactor = style.spacing === 'compact' ? 0.8 : style.spacing === 'relaxed' ? 1.05 : 1;
+            const offsetYDots = cardOffsetY * 8;
+            const contentWidth = sticker.width - 48;
+            layout.lines.forEach((line, rowIndex) => {
                 const row = document.createElement('div');
                 row.className = 'label-preview-row';
-                if (key === 'Produto' && (validityDouble
-                    || ((layout.heading || mode === 'SIMPLE')
-                        && !(validityContinuous || immediateContinuous || productionContinuous)))) {
-                    const valueNode = document.createElement('span');
-                    valueNode.className = 'label-preview-value';
-                    valueNode.textContent = value;
-                    row.appendChild(valueNode);
-                } else if (validityDouble) {
-                    const valueNode = document.createElement('span');
-                    valueNode.className = 'label-preview-value';
-                    valueNode.textContent = `${key} ${value}`;
-                    row.appendChild(valueNode);
-                } else {
-                    const keyNode = document.createElement('span');
-                    keyNode.className = 'label-preview-key';
-                    keyNode.textContent = `${key}:`;
-                    const valueNode = document.createElement('span');
-                    valueNode.className = 'label-preview-value';
-                    valueNode.textContent = value;
-                    row.append(keyNode, valueNode);
-                }
-                if (card.dataset.layout === 'simple-80x25' || validityContinuous || immediateContinuous || productionContinuous || card.dataset.layout?.startsWith('double-25x25-')) {
-                    const spacingFactor = style.spacing === 'compact' ? 0.8 : style.spacing === 'relaxed' ? 1.05 : 1;
-                    const text = rowIndex === 0 && !validityContinuous && !immediateContinuous && !productionContinuous
-                        ? String(value || '')
-                        : `${key}${validityDouble ? ' ' : ': '}${value || ''}`;
-                    const maximumFont = card.dataset.layout === 'simple-80x25'
-                        ? rowIndex === 0 ? 30 : 22
-                        : validityContinuous ? 22
-                        : validityDouble ? (rowIndex === 0 ? 24 : 18) * 100 / style.fontScale
-                        : immediateContinuous ? 25
-                        : productionContinuous ? 22
-                        : mode === 'SIMPLE' ? rowIndex === 0 ? 24 : 14
-                        : mode === 'PRODUCTION' ? 24 : 15;
-                    const productionColumn = productionContinuous && rowIndex !== 0;
-                    const availableWidth = validityDouble ? 152 : productionContinuous ? (productionColumn ? 290 : 600)
-                        : card.dataset.layout === 'simple-80x25' || validityContinuous || immediateContinuous ? 592 : 152;
-                    const estimatedFont = text.length === 0 ? maximumFont
-                        : Math.floor(availableWidth * (validityDouble ? 0.93 : 0.88)
-                            / (text.length * (validityDouble ? 0.58 : 0.62)));
-                    let fittedFont = validityDouble
-                        ? Math.max(8, Math.min(maximumFont, Math.round(estimatedFont * 100 / style.fontScale)))
-                        : Math.max(10, Math.min(maximumFont, estimatedFont));
-                    let validityTitleLines = 1;
-                    if (validityDouble && rowIndex === 0) {
-                        for (let candidate = Math.max(10, Math.floor(24 * 100 / style.fontScale)); candidate >= 8; candidate--) {
-                            const printedFont = Math.max(8, Math.round(candidate * style.fontScale / 100));
-                            const requiredLines = Math.max(1, Math.ceil(text.length * printedFont * 0.58 / (availableWidth * 0.93)));
-                            if (requiredLines <= 4 && requiredLines * printedFont <= 44) {
-                                fittedFont = candidate;
-                                validityTitleLines = requiredLines;
-                                break;
-                            }
-                        }
-                    }
-                    row.style.position = 'absolute';
-                    const isContinuous80 = card.dataset.layout === 'simple-80x25';
-                    const isValidityContinuous = validityContinuous;
-                    const isImmediateContinuous = immediateContinuous;
-                    const isProductionContinuous = productionContinuous;
-                    const doubleY = mode === 'SIMPLE' ? [18, 54, 90, 126, 162][rowIndex]
-                        : mode === 'VALIDITY' ? [20, 66, 112, 158][rowIndex]
-                        : mode === 'IMMEDIATE_CONSUMPTION' ? [66, 112, 158][rowIndex]
-                        : [45, 72, 99, 126, 153][rowIndex];
-                    const yPercent = isContinuous80 ? rowIndex * 36 * spacingFactor / 184 * 100
-                        : isValidityContinuous ? (52 + rowIndex * 32) * spacingFactor / 200 * 100
-                        : isImmediateContinuous ? [55, 95, 135][rowIndex] * spacingFactor / 200 * 100
-                        : isProductionContinuous ? (48 + rowIndex * 38) * spacingFactor / 240 * 100
-                        : doubleY * spacingFactor / 200 * 100;
-                    row.style.top = `${yPercent}%`;
-                    row.style.height = `${isContinuous80 ? 36 / 184 * 100 : validityContinuous || isImmediateContinuous ? 28 / 200 * 100 : isProductionContinuous ? 30 / 240 * 100 : mode === 'PRODUCTION' && edgeSafeDouble ? 27 / 200 * 100 : 18}%`;
-                    row.style.flexWrap = 'nowrap';
-                    row.style.whiteSpace = 'nowrap';
-                    row.style.overflow = 'hidden';
-                    row.style.lineHeight = '1';
-                    row.dataset.fontDots = String(fittedFont * style.fontScale / 100);
-                    if (edgeSafeDouble) {
-                        row.style.left = '0';
-                        row.style.width = '100%';
-                        row.style.justifyContent = cardAlignment === 'right' ? 'flex-end'
-                            : cardAlignment === 'center' ? 'center' : 'flex-start';
-                        row.style.textAlign = cardAlignment;
-                        if (validityDouble && rowIndex === 0) row.style.whiteSpace = 'normal';
-                    }
-                    if (validityDouble) {
-                        const baseY = [20, 66, 112, 158][rowIndex] * spacingFactor + cardOffsetY * 8;
-                        const lineHeight = Number(row.dataset.fontDots);
-                        const rowHeight = lineHeight * (rowIndex === 0 ? validityTitleLines : 1);
-                        const safeY = Math.max(0, Math.min(200 - rowHeight, baseY));
-                        row.style.top = `${safeY / 200 * 100}%`;
-                        row.style.height = `${rowHeight / 200 * 100}%`;
-                    }
-                }
+                if (layout.emphasis && rowIndex === 0) row.classList.add('label-preview-heading');
+                const valueNode = document.createElement('span');
+                valueNode.className = 'label-preview-value';
+                valueNode.textContent = line;
+                row.appendChild(valueNode);
+                const plan = placeText(line, contentWidth, band);
+                const displayFont = Math.max(8, Math.round(plan.font * style.fontScale / 100));
+                const nextY = rowIndex + 1 < grid.length
+                    ? Math.round(grid[rowIndex + 1] * spacingFactor) + offsetYDots
+                    : sticker.height;
+                let y = Math.round(grid[rowIndex] * spacingFactor) + offsetYDots;
+                const gap = Math.max(8, nextY - y);
+                const fitted = Math.max(8, Math.min(displayFont, Math.floor((gap - 4) / Math.max(1, plan.lines))));
+                const block = fitted * plan.lines;
+                y = Math.max(0, Math.min(y, Math.max(0, sticker.height - block)));
+                row.style.position = 'absolute';
+                row.style.left = '0';
+                row.style.width = '100%';
+                row.style.top = `${y / sticker.height * 100}%`;
+                row.style.height = `${block / sticker.height * 100}%`;
+                row.style.whiteSpace = plan.lines > 1 ? 'normal' : 'nowrap';
+                row.style.overflow = 'hidden';
+                row.style.lineHeight = '1';
+                row.style.flexWrap = 'nowrap';
+                row.style.alignItems = 'flex-start';
+                row.style.textAlign = cardAlignment;
+                row.style.justifyContent = cardAlignment === 'right' ? 'flex-end'
+                    : cardAlignment === 'left' ? 'flex-start' : 'center';
+                row.dataset.fontDots = String(fitted);
                 fields.appendChild(row);
             });
-            if (productionContinuous) {
-                const spacingFactor = style.spacing === 'compact' ? 0.8 : style.spacing === 'relaxed' ? 1.05 : 1;
-                content.style.position = 'absolute';
-                content.style.left = '0';
-                content.style.right = '0';
-                content.style.top = '0';
-                content.style.width = '100%';
-                content.style.height = '100%';
-                fields.style.position = 'relative';
-                fields.style.height = '100%';
-                const heading = content.querySelector('.label-preview-heading');
-                if (heading) {
-                    heading.style.position = 'absolute';
-                    heading.style.left = `${20 / 640 * 100}%`;
-                    heading.style.top = `${10 * spacingFactor / 240 * 100}%`;
-                    heading.style.width = `${600 / 640 * 100}%`;
-                    heading.style.height = `${30 / 240 * 100}%`;
-                    heading.style.overflow = 'hidden';
-                    heading.dataset.fontDots = String(24 * style.fontScale / 100);
-                }
-                card.querySelectorAll('.label-preview-row').forEach((row, rowIndex) => {
-                    row.style.left = `${20 / 640 * 100}%`;
-                    row.style.width = `${600 / 640 * 100}%`;
-                    row.style.textAlign = 'center';
-                });
-            } else if (card.dataset.layout === 'simple-80x25') {
-                content.style.position = 'absolute';
-                content.style.left = '3.75%';
-                content.style.right = '3.75%';
-                content.style.top = '4%';
-                content.style.width = 'auto';
-                content.style.height = '92%';
-                fields.style.position = 'relative';
-                fields.style.height = '100%';
-            } else if (validityContinuous) {
-                const offsetX = style.offsetXmm * 8;
-                const spacingFactor = style.spacing === 'compact' ? 0.8 : style.spacing === 'relaxed' ? 1.05 : 1;
-                content.style.position = 'absolute';
-                content.style.left = `${(24 + offsetX) / 640 * 100}%`;
-                content.style.right = 'auto';
-                content.style.width = `${Math.max(1, 592 - offsetX) / 640 * 100}%`;
-                content.style.top = `${style.offsetYmm / 25 * 100}%`;
-                content.style.height = '100%';
-                content.style.transform = 'none';
-                fields.style.position = 'relative';
-                fields.style.height = '100%';
-                const heading = content.querySelector('.label-preview-heading');
-                if (heading) {
-                    heading.style.position = 'absolute';
-                    heading.style.top = `${18 * spacingFactor / 200 * 100}%`;
-                    heading.style.width = '100%';
-                    heading.style.height = '12%';
-                    heading.style.overflow = 'hidden';
-                    heading.dataset.fontDots = String(22 * style.fontScale / 100);
-                }
-            } else if (immediateContinuous) {
-                const offsetX = style.offsetXmm * 8;
-                const spacingFactor = style.spacing === 'compact' ? 0.8 : style.spacing === 'relaxed' ? 1.05 : 1;
-                content.style.position = 'absolute';
-                content.style.left = `${(24 + offsetX) / 640 * 100}%`;
-                content.style.right = 'auto';
-                content.style.width = `${Math.max(1, 592 - offsetX) / 640 * 100}%`;
-                content.style.top = `${style.offsetYmm / 25 * 100}%`;
-                content.style.height = '100%';
-                content.style.transform = 'none';
-                fields.style.position = 'relative';
-                fields.style.height = '100%';
-                const heading = content.querySelector('.label-preview-heading');
-                if (heading) {
-                    heading.style.position = 'absolute';
-                    heading.style.top = `${15 * spacingFactor / 200 * 100}%`;
-                    heading.style.width = '100%';
-                    heading.style.height = '16%';
-                    heading.style.overflow = 'hidden';
-                    heading.dataset.fontDots = String(30 * style.fontScale / 100);
-                }
-            } else if (card.dataset.layout?.startsWith('double-25x25-')) {
-                content.style.position = 'absolute';
-                content.style.left = validityDouble ? `${(24 + cardOffsetX * 8) / 200 * 100}%` : '12%';
-                content.style.right = validityDouble ? 'auto' : '12%';
-                content.style.top = '0';
-                content.style.width = validityDouble ? '76%' : 'auto';
-                content.style.height = '100%';
-                if (validityDouble) content.style.transform = 'none';
-                fields.style.position = 'relative';
-                fields.style.height = '100%';
-                const heading = content.querySelector('.label-preview-heading');
-                if (heading && (mode === 'IMMEDIATE_CONSUMPTION' || mode === 'PRODUCTION')) {
-                    const topDots = mode === 'PRODUCTION' ? 18 : 20;
-                    const maximumFont = mode === 'PRODUCTION' ? 24 : 15;
-                    const headingText = heading.textContent || '';
-                    const fittedFont = Math.max(10, Math.min(maximumFont,
-                        Math.floor(152 * 0.88 / (Math.max(1, headingText.length) * 0.62))));
-                    heading.style.position = 'absolute';
-                    heading.style.top = `${topDots / 200 * 100}%`;
-                    heading.style.width = '100%';
-                    heading.style.height = '15%';
-                    heading.style.overflow = 'hidden';
-                    heading.style.textAlign = cardAlignment;
-                    heading.dataset.fontDots = String(fittedFont * style.fontScale / 100);
-                }
-            }
+            const shiftX = edgeSafeDouble
+                ? Math.max(-24, Math.min(24, Math.round(cardOffsetX * 8)))
+                : sticker.width === 400 ? 0 : Math.round(style.offsetXmm * 8);
+            content.style.position = 'absolute';
+            content.style.top = '0';
+            content.style.height = '100%';
+            content.style.right = 'auto';
+            content.style.left = `${(24 + shiftX) / sticker.width * 100}%`;
+            const widthShift = sticker.width === 400 || edgeSafeDouble ? 0 : shiftX;
+            content.style.width = `${Math.max(1, sticker.width - 48 - widthShift) / sticker.width * 100}%`;
+            content.style.transform = sticker.width === 400
+                ? `translate(${style.offsetXmm / dimensions.width * 100}%, 0)`
+                : 'none';
+            fields.style.position = 'relative';
+            fields.style.height = '100%';
             content.appendChild(fields);
             card.appendChild(content);
             previewLabels.appendChild(card);
-            if (card.dataset.layout === 'simple-80x25' || validityContinuous || immediateContinuous || productionContinuous || card.dataset.layout?.startsWith('double-25x25-')) {
-                card.querySelectorAll('.label-preview-row').forEach(row => {
-                    const printableHeightDots = card.dataset.layout === 'simple-80x25' ? 184 : productionContinuous ? 240 : 200;
-                    row.style.fontSize = `${content.clientHeight * Number(row.dataset.fontDots) / printableHeightDots}px`;
-                });
-                const heading = content.querySelector('.label-preview-heading[data-font-dots]');
-                if (heading) heading.style.fontSize = `${content.clientHeight * Number(heading.dataset.fontDots) / (productionContinuous ? 240 : 200)}px`;
-            }
+            card.querySelectorAll('.label-preview-row').forEach(row => {
+                row.style.fontSize = `${content.clientHeight * Number(row.dataset.fontDots) / sticker.height}px`;
+            });
         }
     };
 

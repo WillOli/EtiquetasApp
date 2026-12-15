@@ -43,7 +43,7 @@ public abstract class   AbstractTwoColumnStrategy implements ILabelStrategy {
             // Inicia uma nova página a cada duas etiquetas (na primeira e na terceira, etc.)
             if (i % 2 == 0) {
                 zplBuilder.append("^XA\n^CI28\n^PW").append(pageWidthDots).append("\n^LL").append(labelHeightDots).append("\n");
-                if (this.labelWidthMm == 25) zplBuilder.append("^LH0,0^LS0^LT0\n");
+                zplBuilder.append(LabelGrid.home());
             }
 
             int col = i % 2;
