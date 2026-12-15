@@ -71,8 +71,6 @@
     <!-- SECÇÃO DE BUILD COM O PLUGIN MAVEN SHADE                -->
     <!-- ======================================================= -->
     <build>
-        <sourceDirectory>src/main/br.com.espacovista</sourceDirectory>
-        <testSourceDirectory>test</testSourceDirectory>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -105,7 +103,7 @@
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
                                     <!-- Define a classe principal que será executada com 'java -jar' -->
-                                    <mainClass>application.Main</mainClass>
+                                    <mainClass>br.com.espacovista.application.Main</mainClass>
                                 </transformer>
                             </transformers>
                             <!-- Adicionado para evitar um aviso comum durante o build -->
