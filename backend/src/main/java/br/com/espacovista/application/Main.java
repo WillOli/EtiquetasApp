@@ -78,6 +78,7 @@ public final class Main {
           .post("/print-validade", controller::handleValidadePrintRequest)
           .post("/print-consumo-imediato", controller::handleImmediateConsumptionRequest)
           .post("/print-producao", controller::handleProductionRequest)
+          .post("/print-livre", controller::handleFreeLabelRequest)
           .post("/preview/{mode}", controller::handlePreview)
           .get("/products", catalog::listProducts)
           .post("/products", catalog::createProduct)

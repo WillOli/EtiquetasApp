@@ -315,6 +315,7 @@ export function initLabelPreview(getMode) {
 
     const render = () => {
         const mode = getMode();
+        if (!MODES[mode]) return; // A etiqueta livre tem o próprio editor.
         const labelType = labelTypeSelect?.value || 'SIXTY_TWO_MM';
         const nextStyleKey = styleKey(mode, labelType);
         if (nextStyleKey !== activeStyleKey) {

@@ -71,6 +71,7 @@ public final class CatalogController {
         ProductInput input = gson.fromJson(ctx.body(), ProductInput.class);
         if (input == null) throw new RequestValidationException("Dados do produto não informados.");
         if (input.module() == null) throw new RequestValidationException("Tipo de etiqueta é obrigatório ou inválido.");
+        if (input.module() == LabelModule.FREE) throw new RequestValidationException("A etiqueta livre não usa o cadastro de produtos.");
         Integer days = input.shelfLifeDays();
         if (days != null && (days < 0 || days > MAX_SHELF_LIFE_DAYS))
             throw new RequestValidationException("O prazo deve ficar entre 0 e " + MAX_SHELF_LIFE_DAYS + " dias.");

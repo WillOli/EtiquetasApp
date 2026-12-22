@@ -31,6 +31,7 @@ Todos os pedidos usam `Content-Type: application/json`. Endpoints:
 | `POST /print-validade` | Validade | `productName`, `dataFabricacao`, `dataAbertura`, `dataValidade`, `quantity`, `labelType`, `style` |
 | `POST /print-consumo-imediato` | Consumo imediato | `productName`, `dataFabricacao`, `validade`, `quantity`, `labelType`, `style` |
 | `POST /print-producao` | Produção | `productName`, `dataPreparacao`, `horarioPreparo`, `horarioDescarte`, `dataValidade`, `quantity`, `labelType`, `style` |
+| `POST /print-livre` | Etiqueta livre | `title` (opcional), `elements`, `quantity`, `labelType`. Cada elemento: `type` (`text`, `hline`, `vline`, `box`), `xMm`, `yMm`, `widthMm`, `heightMm`, `thickness`; nos textos, `text`, `sizeMm`, `fontFamily`, `alignment`, `bold` |
 
 Formatos que a interface atual oferece:
 

@@ -4,6 +4,7 @@ import br.com.espacovista.config.AppConfig;
 import br.com.espacovista.model.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import br.com.espacovista.service.layout.FreeLabelRenderer;
 import br.com.espacovista.service.layout.LabelRenderer;
 import br.com.espacovista.service.strategies.ILabelStrategy;
 import br.com.espacovista.validation.PrintRequestValidator;
@@ -11,6 +12,7 @@ import br.com.espacovista.validation.PrintRequestValidator;
 import javax.print.*;
 import javax.print.attribute.standard.*;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import com.google.gson.Gson;
 import java.util.Locale;
 import java.util.function.Function;
@@ -77,6 +79,13 @@ public class PrinterService implements LabelPrintingUseCase {
                 sent -> unnumbered(LabelModule.PRODUCTION, request.getProductName(), request.getLabelType(), request.getQuantity(), sent, request));
     }
 
+    @Override
+    public void printFreeLabel(FreeLabelRequest request) {
+        PrintRequestValidator.validate(request);
+        print(selectPrinter(), FreeLabelRenderer.render(request, LocalDateTime.now()), "LIVRE",
+                sent -> unnumbered(LabelModule.FREE, request.getTitle(), request.getLabelType(), request.getQuantity(), sent, request));
+    }
+
     private PrintRecord unnumbered(LabelModule module, String product, PrintRequest.LabelType type, int quantity,
                                    boolean sent, Object request) {
         return new PrintRecord(module, product, type, quantity, null, null, sent, gson.toJson(request));
@@ -84,7 +93,10 @@ public class PrinterService implements LabelPrintingUseCase {
 
     private void print(PrintService printer, ILabelStrategy strategy, String type, LabelStyle style,
                        Function<Boolean, PrintRecord> outcome) {
-        String zpl = LabelRenderer.render(strategy.document(), style);
+        print(printer, LabelRenderer.render(strategy.document(), style), type, outcome);
+    }
+
+    private void print(PrintService printer, String zpl, String type, Function<Boolean, PrintRecord> outcome) {
         PrintRecord accepted = outcome.apply(true);
         logger.debug("ZPL gerado: {}", zpl);
         try {

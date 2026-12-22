@@ -33,7 +33,7 @@ Layout padrão do Maven, packages `br.com.espacovista.*`:
 
 ### Prévia = impressão
 
-A prévia do laboratório não calcula layout no navegador: ela chama `POST /preview/{simples|validade|consumo-imediato|producao}` com o mesmo JSON da impressão e desenha as posições que o `LabelRenderer` devolve, as mesmas usadas no ZPL. A prévia não imprime nem reserva registro; a etiqueta simples mostra `REG.: 00001`.
+A prévia do laboratório não calcula layout no navegador: ela chama `POST /preview/{simples|validade|consumo-imediato|producao|livre}` com o mesmo JSON da impressão e desenha as posições que o `LabelRenderer` devolve, as mesmas usadas no ZPL. A prévia não imprime nem reserva registro; a etiqueta simples mostra `REG.: 00001`.
 
 ### Retrato do ZPL
 
@@ -101,7 +101,7 @@ Não há fallback para impressora padrão. No macOS, o envio continua raw pelo C
 
 ## Contrato da API
 
-Quatro endpoints POST de impressão: `/print`, `/print-validade`, `/print-consumo-imediato`, `/print-producao`. A prévia usa `/preview/{modo}` com o mesmo corpo; ela exige apenas `labelType` e estilo válidos e responde JSON com as posições em dots. Exigem `application/json`, corpo até 16 KiB e dados válidos. Requisições de outras origens são bloqueadas; frontend e backend usam a mesma origem.
+Cinco endpoints POST de impressão: `/print`, `/print-validade`, `/print-consumo-imediato`, `/print-producao`, `/print-livre`. A prévia usa `/preview/{modo}` com o mesmo corpo; ela exige apenas `labelType` e estilo válidos e responde JSON com as posições em dots. Exigem `application/json`, corpo até 16 KiB e dados válidos. Requisições de outras origens são bloqueadas; frontend e backend usam a mesma origem.
 
 - Quantidade inteira de 1 a 50. Formatos duplos representam pares; formatos simples representam a quantidade física solicitada.
 - `labelType` obrigatório. Os valores novos são `SINGLE_25X50` (etiqueta simples horizontal, 50 mm de largura × 25 mm de altura), `DOUBLE_25X25` (duas etiquetas de 25 × 25 mm) e `SINGLE_30X50` (etiqueta simples horizontal, 50 mm de largura × 30 mm de altura). A etiqueta dupla da tela é `STANDARD` (duas de 40 × 25 mm, com 3 mm entre elas); a contínua de 80 mm é `SIXTY_TWO_MM`. `DOUBLE_25X25` continua aceito, mas não aparece na tela.

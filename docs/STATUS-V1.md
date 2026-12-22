@@ -87,7 +87,8 @@ Situação em 15/12/2026: migração de diretórios/packages e CI concluídas (s
 | Etiqueta dupla | A tela usa `STANDARD` (2 × 40 × 25 mm, 3 mm entre as etiquetas) nos quatro módulos, medidas tiradas das amostras impressas. Produto em destaque, letras maiores e correção vertical de 1,75 mm (`^LT14`, em `Pair40`). `DOUBLE_25X25` continua aceito pela API, sem mudança, mas saiu da tela. Impressão aprovada pelo responsável em 22/12/2026. |
 | Simples de 50 mm (50 × 25 e 50 × 30) | O ajuste horizontal agora anda para o mesmo lado da prévia (antes ia no `^LS`, que inverte). Produto em destaque, texto sempre dentro da etiqueta. O rolo das amostras de 22/12/2026 mede 50 × 30 mm. Impressão em 50 × 25 aprovada pelo responsável em 22/12/2026; a de 50 × 30 ainda não foi impressa. |
 | Tipografias Compacta e Monoespaçada | Saíam com quase o dobro da largura e uma linha sobre a outra, em todos os formatos. Corrigido na proporção do `^A`. |
-| Contínua de 80 × 25 mm | A Produção era montada com 30 mm e a linha do descarte caía fora do papel; agora usa 25 mm, como os outros módulos. Produto em destaque, letras maiores, acentos corrigidos e correção vertical de 1 mm (`^LT8`). O tamanho e os deslocamentos salvos para o desenho antigo voltam ao padrão. **Falta nova amostra física.** |
+| Contínua de 80 × 25 mm | A Produção era montada com 30 mm e a linha do descarte caía fora do papel; agora usa 25 mm, como os outros módulos. Produto em destaque, letras maiores, acentos corrigidos e correção vertical de 1 mm (`^LT8`). O tamanho e os deslocamentos salvos para o desenho antigo voltam ao padrão. PR aceito pelo responsável em 22/12/2026. |
+| Etiqueta Livre | Botão novo: o usuário monta a etiqueta no laboratório com textos, linhas e molduras (`FreeLabelRenderer`). `{hoje}`, `{hoje+N}` e `{hora}` são preenchidos ao imprimir. O que sairia cortado é recusado. Não consome registro. **Falta amostra física.** |
 
 ## Verificação final desta entrega
 

@@ -9,7 +9,6 @@ import br.com.espacovista.service.LabelPreviewService;
 import br.com.espacovista.service.LabelPrintingException;
 import br.com.espacovista.service.LabelPrintingUseCase;
 import br.com.espacovista.service.SequenceException;
-import br.com.espacovista.service.layout.PlacedPage;
 import br.com.espacovista.validation.PrintRequestValidator;
 import br.com.espacovista.validation.RequestValidationException;
 import java.util.function.Consumer;
@@ -35,6 +34,10 @@ public class PrintController {
         handle(ctx, ProductionRequest.class, PrintRequestValidator::validate, printerService::printProductionLabel);
     }
 
+    public void handleFreeLabelRequest(Context ctx) {
+        handle(ctx, FreeLabelRequest.class, PrintRequestValidator::validate, printerService::printFreeLabel);
+    }
+
     /** POST /preview/{mode}: posições calculadas pelo mesmo renderizador da impressão. */
     public void handlePreview(Context ctx) {
         switch (ctx.pathParam("mode")) {
@@ -42,11 +45,12 @@ public class PrintController {
             case "validade" -> preview(ctx, ValidadePrintRequest.class, LabelPreviewService::preview);
             case "consumo-imediato" -> preview(ctx, ImmediateConsumptionRequest.class, LabelPreviewService::preview);
             case "producao" -> preview(ctx, ProductionRequest.class, LabelPreviewService::preview);
+            case "livre" -> preview(ctx, FreeLabelRequest.class, LabelPreviewService::preview);
             default -> throw new io.javalin.http.NotFoundResponse("Prévia desconhecida.");
         }
     }
 
-    private <T> void preview(Context ctx, Class<T> type, Function<T, PlacedPage> render) {
+    private <T> void preview(Context ctx, Class<T> type, Function<T, ?> render) {
         try {
             T request = gson.fromJson(ctx.body(), type);
             if (request == null) throw new RequestValidationException("Requisição de prévia não pode ser vazia.");

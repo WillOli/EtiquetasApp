@@ -80,7 +80,7 @@ export function initProductsDialog(getMode, onChange) {
     });
     module.addEventListener('change', render);
     document.getElementById('openProducts').addEventListener('click', async () => {
-        module.value = getMode();
+        module.value = getMode() === 'FREE' ? 'SIMPLE' : getMode();
         try { await loadProducts(); } catch (error) { showAlert(error.message, 'error'); return; }
         render();
         dialog.showModal();
