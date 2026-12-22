@@ -10,10 +10,11 @@ import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Simples horizontal de 50 mm nos quatro módulos, com os casos que saíram errados na amostra impressa. */
-class Single50Test {
+/** Contínua de 80 mm e horizontal de 50 mm nos quatro módulos, com os casos que saíram errados na amostra impressa. */
+class SingleLabelTest {
     private static final String LONG = "Bolo de chocolate belga com recheio de doce de leite argentino e castanhas do Pa";
-    private static final PrintRequest.LabelType[] TYPES = {PrintRequest.LabelType.SINGLE_25X50, PrintRequest.LabelType.SINGLE_30X50};
+    private static final PrintRequest.LabelType[] TYPES = {PrintRequest.LabelType.SIXTY_TWO_MM,
+            PrintRequest.LabelType.SINGLE_25X50, PrintRequest.LabelType.SINGLE_30X50};
 
     private static List<LabelDocument> everyModule(String product, PrintRequest.LabelType type) {
         PrintRequest simple = new PrintRequest();
@@ -46,7 +47,7 @@ class Single50Test {
                             int previousEnd = 0;
                             for (PlacedField f : page.fields()) {
                                 String context = type + " " + scale + " " + spacing + " " + offset + " " + page.fontFamily() + " " + f;
-                                assertTrue(f.x() >= 0 && f.x() + f.width() <= 400, context);
+                                assertTrue(f.x() >= 0 && f.x() + f.width() <= page.width(), context);
                                 assertTrue(f.y() >= previousEnd, "Linha sobre linha: " + context);
                                 previousEnd = f.y() + f.font() * f.lines();
                                 assertTrue(previousEnd <= page.height(), context);
@@ -83,5 +84,17 @@ class Single50Test {
                 assertTrue(field.font() >= 19, "Pelo menos 2,4 mm: " + field);
             }
         }
+    }
+
+    /** Na amostra, a Produção contínua foi montada com 30 mm e o descarte caiu fora do papel de 25 mm. */
+    @Test void continuousLabelHasTheRealHeightInEveryModule() {
+        for (LabelDocument document : everyModule("teste", PrintRequest.LabelType.SIXTY_TWO_MM)) {
+            PlacedPage page = LabelRenderer.place(document, null).get(0);
+            assertEquals(640, page.width());
+            assertEquals(200, page.height());
+        }
+        String production = LabelRenderer.render(everyModule("teste", PrintRequest.LabelType.SIXTY_TWO_MM).get(3), null);
+        assertTrue(production.contains("Descarte: 10h 35min"), production);
+        assertTrue(production.contains("ETIQUETA DE PRODUÇÃO"), production);
     }
 }

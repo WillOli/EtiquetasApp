@@ -36,7 +36,7 @@ public class ValidadeLayoutStrategy implements ILabelStrategy {
                 ? new String[] {
                     "ETIQUETA DE VALIDADE",
                     "Produto: " + product,
-                    "Fabricacao: " + sanitize(LabelDateFormatter.format(request.getDataFabricacao())),
+                    "Fabricação: " + sanitize(LabelDateFormatter.format(request.getDataFabricacao())),
                     "Data Abertura: " + sanitize(LabelDateFormatter.format(request.getDataAbertura())),
                     "Validade (aberto): " + sanitize(LabelDateFormatter.format(request.getDataValidade()))
                 }

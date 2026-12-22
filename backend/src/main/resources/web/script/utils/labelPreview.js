@@ -5,14 +5,21 @@ const LEGACY_STORAGE_KEY = 'etiquetas-preview-style-v1';
 const DEFAULT_STYLE = { fontScale: 100, alignment: 'center', firstLabelAlignment: 'center', secondLabelAlignment: 'center', offsetXmm: 0, offsetYmm: 0, firstLabelOffsetXmm: 0, firstLabelOffsetYmm: 0, secondLabelOffsetXmm: 0, secondLabelOffsetYmm: 0, spacing: 'normal', fontFamily: '0', border: 'none' };
 
 function styleKey(mode, labelType) {
-    return `${mode}:${labelType}`;
+    // O desenho da contínua mudou em 22/12/2026: os ajustes novos ficam separados dos antigos.
+    return labelType === 'SIXTY_TWO_MM' ? `${mode}:${labelType}:2` : `${mode}:${labelType}`;
+}
+
+/** Tamanho e deslocamento antigos da contínua compensavam o desenho anterior; o resto da escolha continua valendo. */
+function previousStyle(savedStyles, mode, labelType) {
+    const previous = labelType === 'SIXTY_TWO_MM' && savedStyles[`${mode}:${labelType}`];
+    return previous ? { ...previous, fontScale: 100, offsetXmm: 0, offsetYmm: 0 } : null;
 }
 
 function safeReadStyle(mode, labelType) {
     try {
         const savedStyles = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
         const legacy = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY) || '{}');
-        const saved = savedStyles[styleKey(mode, labelType)] || legacy;
+        const saved = savedStyles[styleKey(mode, labelType)] || previousStyle(savedStyles, mode, labelType) || legacy;
         const savedAlignment = ['left', 'center', 'right'].includes(saved.alignment) ? saved.alignment : DEFAULT_STYLE.alignment;
         return {
             fontScale: Number.isFinite(Number(saved.fontScale)) ? Math.min(125, Math.max(80, Number(saved.fontScale))) : DEFAULT_STYLE.fontScale,
@@ -140,7 +147,7 @@ function drawPage(page, mode, previewLabels, cardAlignment) {
             value.textContent = field.text;
             row.appendChild(value);
             // A fonte da Zebra é condensada: sem isto a prévia mostraria cortado um texto que cabe.
-            if ((page.topDots || page.width === 50 * DOTS_PER_MM) && page.fontFamily === '0') {
+            if (page.stickers[0].width > 25 * DOTS_PER_MM && page.fontFamily === '0') {
                 Object.assign(value.style, {
                     flex: '0 0 125%',
                     transform: 'scaleX(0.8)',
@@ -195,13 +202,10 @@ function showPreviewMessage(previewLabels, message) {
 
 function getFormatLabel(mode, labelType) {
     if (labelType === 'STANDARD') return 'Etiqueta dupla · 2 × 40 × 25 mm';
-    if (labelType === 'SIXTY_TWO_MM' && mode !== 'PRODUCTION') return 'Etiqueta simples contínua · 80 × 25 mm';
+    if (labelType === 'SIXTY_TWO_MM') return 'Etiqueta simples contínua · 80 × 25 mm';
     if (labelType === 'SINGLE_25X50') return 'Etiqueta simples horizontal · 50 × 25 mm';
     if (labelType === 'DOUBLE_25X25') return 'Etiqueta dupla · 2 × 25 × 25 mm';
     if (labelType === 'SINGLE_30X50') return 'Etiqueta retangular horizontal · 50 × 30 mm';
-    if (mode === 'PRODUCTION') return 'Etiqueta contínua · 80 × 30 mm';
-    if (mode === 'SIMPLE') return 'Etiqueta simples contínua · 80 × 25 mm';
-    if (mode === 'VALIDITY' || mode === 'IMMEDIATE_CONSUMPTION') return 'Etiqueta contínua · 80 × 25 mm';
     return 'Etiqueta contínua';
 }
 
