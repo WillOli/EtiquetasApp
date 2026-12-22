@@ -29,6 +29,7 @@ Layout padrão do Maven, packages `br.com.espacovista.*`:
 | `backend/src/main/resources/web` | Interface (HTML, JS, `css/style.css` e `css/tailwind.css` gerado) |
 | `backend/src/test/java` | Testes; `src/test/resources/zpl-snapshot.txt.gz` guarda o retrato do ZPL homologado |
 | `tools/tailwind` | Geração do CSS utilitário |
+| `tools/frontend-tests` | Testes de datas e validações da tela (Node 22+, sem dependências) |
 
 ### Prévia = impressão
 
@@ -57,7 +58,7 @@ npm run build:css
 
 ### Integração contínua
 
-`.github/workflows/ci.yml` roda em push para `main`, `release/**` e `feature/**` e em pull requests: `mvn clean verify` com JDK 21 (testes + JAR) e a conferência de que o `tailwind.css` está atualizado.
+`.github/workflows/ci.yml` roda em push para `main`, `release/**` e `feature/**` e em pull requests: `mvn clean verify` com JDK 21 (testes + JAR), os testes da interface (`node --test tools/frontend-tests/*.test.mjs`) e a conferência de que o `tailwind.css` está atualizado.
 
 Build final, feita pelo responsável pelo projeto:
 
@@ -84,6 +85,7 @@ Prioridade: propriedade JVM > variável de ambiente > arquivo externo > configur
 | Porta | `etiquetas.server.port` | `ETIQUETAS_SERVER_PORT` |
 | Impressora | `etiquetas.printer.name` | `ETIQUETAS_PRINTER_NAME` |
 | Sequência | `etiquetas.sequence.file` | `ETIQUETAS_SEQUENCE_FILE` |
+| Produtos e histórico | `etiquetas.database.file` | `ETIQUETAS_DATABASE_FILE` |
 | Modo | `etiquetas.mode` | `ETIQUETAS_MODE` |
 | Diretório web de desenvolvimento | `etiquetas.web.directory` | `ETIQUETAS_WEB_DIRECTORY` |
 
@@ -102,9 +104,9 @@ Não há fallback para impressora padrão. No macOS, o envio continua raw pelo C
 Quatro endpoints POST de impressão: `/print`, `/print-validade`, `/print-consumo-imediato`, `/print-producao`. A prévia usa `/preview/{modo}` com o mesmo corpo; ela exige apenas `labelType` e estilo válidos e responde JSON com as posições em dots. Exigem `application/json`, corpo até 16 KiB e dados válidos. Requisições de outras origens são bloqueadas; frontend e backend usam a mesma origem.
 
 - Quantidade inteira de 1 a 50. Formatos duplos representam pares; formatos simples representam a quantidade física solicitada.
-- `labelType` obrigatório. Os valores novos são `SINGLE_25X50` (etiqueta simples horizontal, 50 mm de largura × 25 mm de altura), `DOUBLE_25X25` (duas etiquetas de 25 × 25 mm) e `SINGLE_30X50` (etiqueta simples horizontal, 50 mm de largura × 30 mm de altura). `STANDARD` e `SIXTY_TWO_MM` permanecem aceitos para compatibilidade com integrações antigas.
+- `labelType` obrigatório. Os valores novos são `SINGLE_25X50` (etiqueta simples horizontal, 50 mm de largura × 25 mm de altura), `DOUBLE_25X25` (duas etiquetas de 25 × 25 mm) e `SINGLE_30X50` (etiqueta simples horizontal, 50 mm de largura × 30 mm de altura). A etiqueta dupla da tela é `STANDARD` (duas de 40 × 25 mm, com 3 mm entre elas); a contínua de 80 mm é `SIXTY_TWO_MM`. `DOUBLE_25X25` continua aceito, mas não aparece na tela.
 - Produto até 80 caracteres e setor até 40. Acentos são preservados; controles, quebras, `^`, `~` e barra invertida viram espaços para impedir comandos ZPL. Esses limites não garantem legibilidade física para qualquer texto; confira nomes longos nos layouts homologados.
-- Datas DD/MM/AAAA ou AAAA-MM-DD, calendário estrito e ordem cronológica válida. Datas ISO são exibidas em formato brasileiro.
+- Datas DD/MM/AAAA ou AAAA-MM-DD, calendário estrito e ordem cronológica válida. Validade anterior a hoje é recusada; vencer hoje é permitido. Datas ISO são exibidas em formato brasileiro.
 - Horários HH:mm ou HH:mm:ss. Descarte pode atravessar a meia-noite; não se presume que seu horário seja maior que o de preparo.
 - Respostas: 200 aceito pela fila; 400 dados inválidos; 403 origem; 413 corpo grande; 415 tipo de conteúdo; 503 impressora ou sequência indisponível; 500 falha inesperada. O frontend mostra texto, sem interpretar HTML retornado.
 

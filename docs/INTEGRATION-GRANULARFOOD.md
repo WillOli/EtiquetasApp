@@ -37,12 +37,12 @@ Formatos que a interface atual oferece:
 | `labelType` | Papel físico | Geometria do ZPL |
 | --- | --- | --- |
 | `SINGLE_25X50` | Simples horizontal, 50 × 25 mm | Uma área de 400 × 200 pontos |
-| `DOUBLE_25X25` | Dupla, duas etiquetas 25 × 25 mm | Duas áreas por página, separadas pelo espaço do layout |
+| `STANDARD` | Dupla, duas etiquetas 40 × 25 mm | Página de 664 × 200 pontos: 320 + 24 de vão + 320 |
 | `SINGLE_30X50` | Simples horizontal, 50 × 30 mm | Uma área de 400 × 240 pontos |
 
 O campo `style` aceita `fontScale`, `alignment` (`left`, `center`, `right`), `offsetXmm`, `offsetYmm`, `spacing`, `fontFamily` e `border`. Os deslocamentos são aplicados em pontos ZPL por página. O laboratório guarda as opções localmente por módulo e formato; o serviço de impressão recebe a configuração ativa no pedido.
 
-Resposta HTTP `200` significa que o pedido foi enviado à fila, não que a saída física já foi confirmada. Erros de validação retornam `400`; falhas de impressora ou sequência retornam `503`.
+Resposta HTTP `200` significa que o pedido foi enviado à fila, não que a saída física já foi confirmada. Erros de validação retornam `400`, inclusive data de validade anterior a hoje; falhas de impressora ou sequência retornam `503`.
 
 ### Granularfood e impressão na mesma aplicação Java
 

@@ -38,6 +38,20 @@ jobs:
           name: surefire-reports
           path: backend/target/surefire-reports/
 
+  frontend:
+    name: Testes da interface
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Datas e validações da tela
+        run: node --test tools/frontend-tests/*.test.mjs
+
   css:
     name: Tailwind atualizado
     runs-on: ubuntu-latest

@@ -74,6 +74,19 @@ Situação em 15/12/2026: migração de diretórios/packages e CI concluídas (s
 
 `mvn clean test` em 15/12/2026, JDK 21: **278 testes, 0 falhas, 0 erros**.
 
+## Atualização de 22/12/2026 — branch `feature/melhorias-v1.1`
+
+| Item | Situação |
+| --- | --- |
+| Datas da tela | Usam o fuso do computador (antes, a partir das 21h, vinha o dia seguinte); são limpas ao trocar de módulo e atualizadas na virada do dia. |
+| Validade | Não vem mais preenchida com hoje. Tela e API recusam validade já vencida; vencer hoje é permitido. |
+| Produtos e prazos | Cadastro em SQLite, com cálculo automático da validade e sugestões também na Produção. |
+| Histórico | Produto, datas, quantidade e faixa de registros de cada pedido, com busca e reaproveitamento. |
+| Nome longo | A prévia avisa quando a letra do produto fica menor que 1,25 mm. |
+| Código | Factory pura (a reserva da sequência fica no `PrinterService`), validador enxuto, JavaScript em módulos com testes, arquivos sem uso removidos. |
+| Etiqueta dupla | A tela usa `STANDARD` (2 × 40 × 25 mm, 3 mm entre as etiquetas) nos quatro módulos, medidas tiradas das amostras impressas. Produto em destaque, letras maiores e correção vertical de 1,75 mm (`^LT14`, em `Pair40`). `DOUBLE_25X25` continua aceito pela API, sem mudança, mas saiu da tela. Impressão aprovada pelo responsável em 22/12/2026. |
+| Demais formatos | Sem mudança: o retrato do ZPL é idêntico. A validação física pendente continua sendo a de 15/12/2026. |
+
 ## Verificação final desta entrega
 
 `mvn clean test`: **238 testes, 0 falhas, 0 erros, 0 ignorados** em 02/10/2026, JDK 21. O agente Byte Buddy do Mockito é carregado na inicialização da JVM de testes para evitar dependência de attach dinâmico. `git diff --check` passou.

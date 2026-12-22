@@ -37,7 +37,17 @@ java -Detiquetas.config.file=/caminho/local.properties -jar app.jar --backup-seq
 
 O backup usa o mesmo bloqueio das reservas e contém o próximo registro naquele momento. A cópia não inclui registros reservados depois; restaurar cegamente um backup antigo pode causar duplicação. Não há restauração regressiva automática.
 
-## Perda ou corrupção
+## Produtos, prazos e histórico
+
+O cadastro e o histórico ficam em `etiquetas.db` (SQLite), na mesma pasta da sequência, ou no caminho de `database.file`. O arquivo é criado na primeira inicialização com o cardápio que antes era fixo no código, **sem prazos**: cadastre os prazos em "Produtos e prazos".
+
+- O prazo conta a partir da fabricação (Simples e Consumo Imediato), da abertura (Validade) ou da preparação (Produção). O operador pode trocar a data calculada.
+- "Usar de novo" só preenche a tela. A Etiqueta Simples sempre recebe um registro novo.
+- Se a gravação do histórico falhar depois do envio, a impressão é mantida e o erro vai para o log.
+- Backup: com a aplicação parada, copie `etiquetas.db`. Ele é independente da sequência; perdê-lo não faz registros se repetirem.
+- Se o arquivo estiver corrompido, a aplicação não inicia. Mova-o para outra pasta: um banco novo é criado, sem os produtos e o histórico anteriores.
+
+## Perda ou corrupção da sequência
 
 1. Interrompa a impressão e preserve o arquivo problemático, logs e backups.
 2. Determine o maior registro já usado ou reservado, inclusive após o último backup. Considere etiquetas na fila e pedidos cujo resultado foi incerto.
