@@ -25,13 +25,14 @@ export function readValues(mode) {
 }
 
 export function resetForm(mode) {
+    showHint('');
+    if (!MODES[mode]) return;
     const config = MODES[mode];
     currentDay = todayISO();
     lastProductId = null;
     for (const field of Object.keys(config.fields)) {
         setAuto(elementOf(mode, field), config.startDates.includes(field) ? currentDay : config.defaults[field] || '');
     }
-    showHint('');
 }
 
 export function fillForm(mode, values) {
@@ -46,6 +47,7 @@ export function fillForm(mode, values) {
 
 /** Calcula a validade pelo prazo cadastrado para o produto. */
 export function applyShelfLife(mode) {
+    if (!MODES[mode]) return; // A etiqueta livre não tem campos fixos.
     const config = MODES[mode];
     const product = findProduct(mode, elementOf(mode, config.product).value);
     const expiration = elementOf(mode, config.expiration);
@@ -65,6 +67,7 @@ export function applyShelfLife(mode) {
 
 /** Tela aberta de um dia para o outro: atualiza as datas que ainda eram o "hoje" automático. */
 export function refreshDay(mode) {
+    if (!MODES[mode]) return false; // As datas da etiqueta livre são preenchidas pelo servidor.
     const today = todayISO();
     if (today === currentDay) return false;
     currentDay = today;

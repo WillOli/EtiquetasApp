@@ -1,7 +1,7 @@
 import { showAlert } from './alert.js';
 import { api } from './api.js';
 import { toBrazilian } from './dates.js';
-import { MODES } from './modes.js';
+import { modeName } from './modes.js';
 
 const number = value => String(value).padStart(5, '0');
 
@@ -28,7 +28,7 @@ export function initHistoryDialog(onReuse) {
             reuse.addEventListener('click', () => { dialog.close(); onReuse(entry); });
             const cells = [
                 `${toBrazilian(entry.printedAt)} ${entry.printedAt.slice(11, 16)}`, entry.product,
-                MODES[entry.module].name, entry.quantity, registrations(entry),
+                modeName(entry.module), entry.quantity, registrations(entry),
                 entry.sent ? 'Enviado à fila' : 'Falhou', reuse,
             ];
             row.append(...cells.map(content => {

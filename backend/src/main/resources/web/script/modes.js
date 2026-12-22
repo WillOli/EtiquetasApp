@@ -65,15 +65,23 @@ export const MODES = {
     },
 };
 
+/** Módulo sem campos fixos: o usuário monta o desenho no laboratório (freeLabel.js). */
+export const FREE = { name: 'Etiqueta Livre', endpoint: '/print-livre', button: 'btnModeFree', form: 'freeForm' };
+export const modeName = mode => (mode === 'FREE' ? FREE : MODES[mode]).name;
+
 export const DOUBLE_LABELS = ['STANDARD', 'DOUBLE_25X25'];
 export const MAX_QUANTITY = 50;
+
+export function findQuantityError(quantity) {
+    if (Number.isInteger(quantity) && quantity >= 1 && quantity <= MAX_QUANTITY) return null;
+    return `A quantidade deve ser um número inteiro entre 1 e ${MAX_QUANTITY}.`;
+}
 
 /** Primeira mensagem de erro ou null. O backend repete todas estas regras. */
 export function findError(mode, values, quantity, today) {
     const config = MODES[mode];
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) {
-        return `A quantidade deve ser um número inteiro entre 1 e ${MAX_QUANTITY}.`;
-    }
+    const quantityError = findQuantityError(quantity);
+    if (quantityError) return quantityError;
     for (const [field, [, message]] of Object.entries(config.fields)) {
         if (!values[field]) return message;
     }

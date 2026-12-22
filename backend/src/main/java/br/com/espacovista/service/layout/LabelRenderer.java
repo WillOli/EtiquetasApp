@@ -129,6 +129,8 @@ public final class LabelRenderer {
         };
     }
 
+    static int topCorrection(LabelPage page) { return topCorrection(Geometry.of(page), page.width()); }
+
     private static int topCorrection(Geometry geometry, int pageWidth) {
         return switch (geometry) {
             case DOUBLE_40 -> Pair40.TOP_CORRECTION;
@@ -203,7 +205,7 @@ public final class LabelRenderer {
         return value == null ? fallback : value;
     }
 
-    private static char alignmentCode(String alignment) {
+    static char alignmentCode(String alignment) {
         return switch (alignment) {
             case "right" -> 'R';
             case "center" -> 'C';

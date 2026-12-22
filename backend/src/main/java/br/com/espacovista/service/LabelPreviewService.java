@@ -1,10 +1,13 @@
 package br.com.espacovista.service;
 
+import br.com.espacovista.model.FreeLabelRequest;
 import br.com.espacovista.model.ImmediateConsumptionRequest;
 import br.com.espacovista.model.LabelStyle;
 import br.com.espacovista.model.PrintRequest;
 import br.com.espacovista.model.ProductionRequest;
 import br.com.espacovista.model.ValidadePrintRequest;
+import br.com.espacovista.service.layout.FreeLabelRenderer;
+import br.com.espacovista.service.layout.FreePage;
 import br.com.espacovista.service.layout.LabelRenderer;
 import br.com.espacovista.service.layout.PlacedPage;
 import br.com.espacovista.service.strategies.ILabelStrategy;
@@ -44,6 +47,12 @@ public final class LabelPreviewService {
         PrintRequestValidator.validatePreview(request.getLabelType(), request.getStyle());
         request.setQuantity(1);
         return firstPage(PrinterStrategyFactory.getStrategy(request), request.getStyle());
+    }
+
+    /** Etiqueta livre: as posições escolhidas no editor, com datas e hora do momento. */
+    public static FreePage preview(FreeLabelRequest request) {
+        PrintRequestValidator.validatePreview(request);
+        return FreeLabelRenderer.place(request, java.time.LocalDateTime.now());
     }
 
     private static PlacedPage firstPage(ILabelStrategy strategy, LabelStyle style) {

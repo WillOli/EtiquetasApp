@@ -21,7 +21,7 @@
         <button id="openProducts" type="button" class="btn-secondary btn-small">Produtos e prazos</button>
         <button id="openHistory" type="button" class="btn-secondary btn-small">Histórico de impressões</button>
     </nav>
-    <div class="app-layout">
+    <div id="appLayout" class="app-layout">
         <section class="bg-[var(--bg-content)] rounded-lg shadow-lg p-4 flex flex-col" aria-label="Área de impressão de etiquetas">
 
             <!-- Seletor de Modos -->
@@ -32,6 +32,7 @@
                     <button id="btnModeValidity" class="btn-secondary w-full sm:w-auto">Etiqueta de Validade</button>
                     <button id="btnModeImmediate" class="btn-secondary w-full sm:w-auto">Consumo Imediato</button>
                     <button id="btnModeProduction" class="btn-secondary w-full sm:w-auto">Etiqueta de Produção</button>
+                    <button id="btnModeFree" class="btn-secondary w-full sm:w-auto">Etiqueta Livre</button>
                 </div>
             </div>
 
@@ -203,6 +204,24 @@
                 </div>
             </div>
 
+            <!-- 5. ETIQUETA LIVRE: o desenho é montado no laboratório -->
+            <div id="freeForm" class="hidden flex flex-col gap-4">
+                <div>
+                    <label for="freeTitle" class="block text-sm font-medium text-[var(--text-primary)] mb-1">Nome da etiqueta (opcional)</label>
+                    <input type="text" id="freeTitle" class="w-full border border-gray-300 rounded-md shadow-sm text-sm sm:text-base p-2 focus:ring-2 focus:ring-[var(--btn-primary)] focus:border-transparent" placeholder="Ex: Promoção de sexta" autocomplete="off" maxlength="80">
+                    <small class="text-gray-500 block mt-1 text-xs">Serve para achar a etiqueta no histórico. Não é impresso.</small>
+                </div>
+                <div class="free-help">
+                    <p>Monte a etiqueta no <strong>Laboratório de estilo</strong>: adicione textos, linhas e molduras e arraste para o lugar.</p>
+                    <p>Dentro de um texto, use:</p>
+                    <ul>
+                        <li><code>{hoje}</code> data da impressão</li>
+                        <li><code>{hoje+3}</code> data de daqui a 3 dias</li>
+                        <li><code>{hora}</code> horário da impressão</li>
+                    </ul>
+                </div>
+            </div>
+
             <p id="shelfLifeHint" class="shelf-life-hint" aria-live="polite"></p>
 
             <hr class="my-4">
@@ -254,6 +273,7 @@
                 <small id="labelTypeHelp" class="text-xs text-slate-500">As opções abaixo ficam salvas para este módulo e formato.</small>
             </div>
 
+            <div id="stylePanel" class="flex flex-col gap-4">
             <div class="preview-meta">
                 <span id="previewModeName">Etiqueta Simples</span>
                 <span id="previewLabelType">Simples contínua · 80 × 25 mm</span>
@@ -335,6 +355,80 @@
 
             <button id="resetPreviewStyle" class="btn-secondary preview-reset" type="button">Restaurar estilo inicial</button>
             <p class="preview-footnote">Formato, alinhamento e ajustes de posição são aplicados ao layout impresso. Os ajustes são salvos separadamente para cada módulo e formato.</p>
+            </div>
+
+            <div id="freePanel" class="free-panel hidden">
+                <div class="free-toolbar" role="group" aria-label="Adicionar à etiqueta">
+                    <button type="button" class="btn-secondary btn-small" data-add="text" data-text="Novo texto">+ Texto</button>
+                    <button type="button" class="btn-secondary btn-small" data-add="text" data-text="{hoje}">+ Data de hoje</button>
+                    <button type="button" class="btn-secondary btn-small" data-add="text" data-text="VAL.: {hoje+3}">+ Validade</button>
+                    <button type="button" class="btn-secondary btn-small" data-add="hline">+ Linha horizontal</button>
+                    <button type="button" class="btn-secondary btn-small" data-add="vline">+ Linha vertical</button>
+                    <button type="button" class="btn-secondary btn-small" data-add="box">+ Moldura</button>
+                </div>
+
+                <div class="free-stage">
+                    <div id="freeCanvas" class="free-canvas" role="group" aria-label="Etiqueta em edição"></div>
+                </div>
+                <p id="freeWarning" class="preview-warning" role="status" hidden></p>
+
+                <div class="free-toolbar">
+                    <button type="button" id="freeUndo" class="btn-secondary btn-small">Desfazer</button>
+                    <button type="button" id="freeClear" class="btn-secondary btn-small">Limpar tudo</button>
+                </div>
+
+                <div id="freeList" class="free-list" role="group" aria-label="Elementos da etiqueta"></div>
+                <p id="freeEmpty" class="preview-description" hidden>A etiqueta está vazia. Adicione um texto para começar.</p>
+
+                <div id="freeProps" class="free-props">
+                    <label data-for="text" class="free-wide">Texto
+                        <input id="freeText" type="text" maxlength="120" data-field="text" autocomplete="off">
+                    </label>
+                    <label data-for="text" class="free-wide"><span>Tamanho da letra <output id="freeSizeValue"></output></span>
+                        <input type="range" min="1.5" max="15" step="0.25" data-field="sizeMm">
+                    </label>
+                    <label data-for="text">Tipografia
+                        <select data-field="fontFamily">
+                            <option value="0">Padrão da impressora</option>
+                            <option value="A">Compacta</option>
+                            <option value="D">Monoespaçada</option>
+                        </select>
+                    </label>
+                    <label data-for="text">Alinhamento
+                        <select data-field="alignment">
+                            <option value="left">À esquerda</option>
+                            <option value="center">Centralizado</option>
+                            <option value="right">À direita</option>
+                        </select>
+                    </label>
+                    <label data-for="hline vline box">Espessura
+                        <select data-field="thickness">
+                            <option value="2">Fina</option>
+                            <option value="4">Média</option>
+                            <option value="8">Grossa</option>
+                        </select>
+                    </label>
+                    <label>Esquerda (mm)
+                        <input type="number" min="0" max="80" step="0.5" data-field="xMm">
+                    </label>
+                    <label>Topo (mm)
+                        <input type="number" min="0" max="30" step="0.5" data-field="yMm">
+                    </label>
+                    <label data-for="text hline box">Largura (mm)
+                        <input type="number" min="1" max="80" step="0.5" data-field="widthMm">
+                    </label>
+                    <label data-for="vline box">Altura (mm)
+                        <input type="number" min="1" max="30" step="0.5" data-field="heightMm">
+                    </label>
+                    <label data-for="text" class="free-check"><input type="checkbox" data-field="bold"> Negrito</label>
+                    <div class="free-toolbar free-wide">
+                        <button type="button" id="freeCenter" class="btn-secondary btn-small">Centralizar na etiqueta</button>
+                        <button type="button" id="freeDuplicate" class="btn-secondary btn-small">Duplicar</button>
+                        <button type="button" id="freeDelete" class="btn-secondary btn-small">Excluir</button>
+                    </div>
+                </div>
+                <p class="preview-footnote">Arraste para mover e puxe o ponto vermelho para mudar o tamanho. No teclado, as setas movem 0,5 mm. O desenho fica salvo neste computador, um para cada formato; na dupla, as duas etiquetas saem iguais.</p>
+            </div>
         </aside>
     </div>
 </main>

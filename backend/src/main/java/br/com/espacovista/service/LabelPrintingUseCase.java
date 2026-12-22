@@ -1,5 +1,6 @@
 package br.com.espacovista.service;
 
+import br.com.espacovista.model.FreeLabelRequest;
 import br.com.espacovista.model.ImmediateConsumptionRequest;
 import br.com.espacovista.model.PrintRequest;
 import br.com.espacovista.model.ProductionRequest;
@@ -11,4 +12,5 @@ public interface LabelPrintingUseCase {
     void printValidadeLabel(ValidadePrintRequest request);
     void printImmediateConsumptionLabel(ImmediateConsumptionRequest request);
     void printProductionLabel(ProductionRequest request);
+    void printFreeLabel(FreeLabelRequest request);
 }

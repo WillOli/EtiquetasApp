@@ -2,8 +2,11 @@ package br.com.espacovista.validation;
 
 import br.com.espacovista.model.*;
 import br.com.espacovista.service.ZplSanitizer;
+import br.com.espacovista.service.layout.FreeLabelRenderer;
+import br.com.espacovista.service.layout.FreePage;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -16,10 +19,14 @@ public final class PrintRequestValidator {
     public static final int MAX_SECTOR_LENGTH = 40;
     public static final int MIN_QUANTITY = 1;
     public static final int MAX_QUANTITY = 50;
+    public static final int MAX_FREE_ELEMENTS = 20;
+    public static final int MAX_FREE_TEXT = 120;
 
     private static final DateTimeFormatter BRAZILIAN_DATE =
             DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
     private static final Set<String> ALIGNMENTS = Set.of("left", "center", "right");
+
+    private static final Set<String> FONTS = Set.of("0", "A", "D");
 
     private PrintRequestValidator() { }
 
@@ -85,6 +92,61 @@ public final class PrintRequestValidator {
         requireNotExpired(validade);
     }
 
+    /** Etiqueta livre: além das regras da prévia, exige conteúdo e recusa o que sairia cortado. */
+    public static void validate(FreeLabelRequest request) {
+        validatePreview(request);
+        validateQuantity(request.getQuantity());
+        if (request.getElements().isEmpty())
+            throw new RequestValidationException("A etiqueta está vazia. Adicione um texto antes de imprimir.");
+        FreePage page = FreeLabelRenderer.place(request, LocalDateTime.now());
+        String firstText = "";
+        for (FreePage.Item item : page.items()) {
+            boolean text = item.type().equals("text");
+            if (text && item.text().isEmpty())
+                throw new RequestValidationException("Há um texto vazio na etiqueta. Preencha ou exclua antes de imprimir.");
+            if (item.overflow())
+                throw new RequestValidationException((text ? "O texto \"" + item.text() + "\"" : "Uma linha ou moldura")
+                        + " não cabe na etiqueta. Diminua ou mude de lugar.");
+            if (text && firstText.isEmpty()) firstText = item.text();
+        }
+        String title = request.getTitle() == null || request.getTitle().isBlank() ? firstText : request.getTitle();
+        if (title.isBlank()) title = "Etiqueta livre";
+        if (title.codePointCount(0, title.length()) > MAX_PRODUCT_LENGTH)
+            title = title.substring(0, title.offsetByCodePoints(0, MAX_PRODUCT_LENGTH));
+        request.setTitle(requireText(title, "Nome da etiqueta", MAX_PRODUCT_LENGTH));
+    }
+
+    /** Editor da etiqueta livre: aceita texto vazio ou fora do limite, para o usuário ver e corrigir. */
+    public static void validatePreview(FreeLabelRequest request) {
+        requirePresent(request, "Requisição da etiqueta livre não pode ser vazia.");
+        validateLabelType(request.getLabelType());
+        requirePresent(request.getElements(), "Elementos da etiqueta não informados.");
+        if (request.getElements().size() > MAX_FREE_ELEMENTS)
+            throw new RequestValidationException("A etiqueta livre aceita no máximo " + MAX_FREE_ELEMENTS + " elementos.");
+        for (FreeLabelRequest.Element element : request.getElements()) {
+            requirePresent(element, "Elemento da etiqueta inválido.");
+            requireOneOf(element.type(), Set.of("text", "hline", "vline", "box"), "Tipo de elemento inválido.");
+            for (double value : new double[]{element.xMm(), element.yMm(), element.widthMm(), element.heightMm()})
+                requireRange(value, 100, "Posição ou tamanho fora do limite da etiqueta.");
+            if (element.type().equals("text")) {
+                if (element.widthMm() < 1) throw new RequestValidationException("A largura do texto deve ser de pelo menos 1 mm.");
+                if (element.text() != null && element.text().codePointCount(0, element.text().length()) > MAX_FREE_TEXT)
+                    throw new RequestValidationException("Cada texto deve ter no máximo " + MAX_FREE_TEXT + " caracteres.");
+                if (!(element.sizeMm() >= 1.25 && element.sizeMm() <= 20))
+                    throw new RequestValidationException("A letra deve ter entre 1,25 mm e 20 mm.");
+                requireOneOf(element.fontFamily(), FONTS, "Fonte de etiqueta inválida.");
+                requireOneOf(element.alignment(), ALIGNMENTS, "Alinhamento de etiqueta inválido.");
+            } else {
+                if (element.thickness() < 1 || element.thickness() > 16)
+                    throw new RequestValidationException("A espessura deve ficar entre 1 e 16 pontos.");
+                boolean needsWidth = !element.type().equals("vline");
+                boolean needsHeight = !element.type().equals("hline");
+                if (needsWidth && element.widthMm() < 0.5 || needsHeight && element.heightMm() < 0.5)
+                    throw new RequestValidationException("Linhas e molduras devem ter pelo menos 0,5 mm.");
+            }
+        }
+    }
+
     /**
      * Prévia do laboratório: exige formato e estilo válidos, mas aceita campos ainda vazios
      * para desenhar a etiqueta enquanto o operador digita.
@@ -102,12 +164,16 @@ public final class PrintRequestValidator {
     // ---------- Regras comuns ----------
 
     private static void validateCommon(int quantity, PrintRequest.LabelType labelType, LabelStyle style) {
+        validateQuantity(quantity);
+        validateLabelType(labelType);
+        validateStyle(style);
+    }
+
+    private static void validateQuantity(int quantity) {
         if (quantity < MIN_QUANTITY)
             throw new RequestValidationException("A quantidade deve ser maior ou igual a " + MIN_QUANTITY + ".");
         if (quantity > MAX_QUANTITY)
             throw new RequestValidationException("A quantidade máxima permitida é " + MAX_QUANTITY + ".");
-        validateLabelType(labelType);
-        validateStyle(style);
     }
 
     private static void requirePresent(Object request, String message) {
@@ -176,7 +242,7 @@ public final class PrintRequestValidator {
         validateIndividual(style.getFirstLabelOffsetXmm(), style.getFirstLabelOffsetYmm(), style.getFirstLabelAlignment());
         validateIndividual(style.getSecondLabelOffsetXmm(), style.getSecondLabelOffsetYmm(), style.getSecondLabelAlignment());
         requireOneOf(style.getSpacing(), Set.of("compact", "normal", "relaxed"), "Espaçamento de etiqueta inválido.");
-        requireOneOf(style.getFontFamily(), Set.of("0", "A", "D"), "Fonte de etiqueta inválida.");
+        requireOneOf(style.getFontFamily(), FONTS, "Fonte de etiqueta inválida.");
         requireOneOf(style.getBorder(), Set.of("none", "solid"), "Borda de etiqueta inválida.");
     }
 

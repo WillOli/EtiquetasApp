@@ -5,9 +5,10 @@ import { initAutocomplete } from './autocomplete.js';
 import { loadProducts } from './catalog.js';
 import { todayISO } from './dates.js';
 import { initFavicon } from './favicon.js';
+import { initFreeLabel } from './freeLabel.js';
 import { applyShelfLife, fillForm, initForm, readValues, refreshDay, resetForm } from './form.js';
 import { initHistoryDialog } from './historyDialog.js';
-import { DOUBLE_LABELS, findError, MODES, valuesFromRequest } from './modes.js';
+import { DOUBLE_LABELS, findError, findQuantityError, FREE, MODES, valuesFromRequest } from './modes.js';
 import { initProductsDialog } from './productsDialog.js';
 import { getLabelPrintStyle, initLabelPreview } from './utils/labelPreview.js';
 
@@ -15,19 +16,25 @@ const byId = id => document.getElementById(id);
 const quantity = byId('labelQuantity');
 const labelType = byId('labelType');
 let mode = 'SIMPLE';
+const tabs = { ...MODES, FREE };
 let refreshPreview = () => {};
+let freeLabel;
 
 function switchMode(next) {
     mode = next;
-    for (const [key, config] of Object.entries(MODES)) {
+    for (const [key, config] of Object.entries(tabs)) {
         const active = key === mode;
         byId(config.button).classList.toggle('btn-primary', active);
         byId(config.button).classList.toggle('btn-secondary', !active);
         byId(config.button).setAttribute('aria-pressed', String(active));
         byId(config.form).classList.toggle('hidden', !active);
-        byId(config.suggestions).classList.add('hidden');
+        if (config.suggestions) byId(config.suggestions).classList.add('hidden');
     }
-    const form = byId(MODES[mode].form);
+    const free = mode === 'FREE';
+    byId('stylePanel').classList.toggle('hidden', free);
+    byId('freePanel').classList.toggle('hidden', !free);
+    byId('appLayout').dataset.mode = mode;
+    const form = byId(tabs[mode].form);
     // Reinicia a animação quando o usuário volta a um modo já visitado.
     form.classList.remove('mode-form-enter');
     void form.offsetWidth;
@@ -58,19 +65,29 @@ async function print() {
         showAlert('O dia mudou e as datas foram atualizadas. Confira e imprima de novo.', 'error');
         return;
     }
+    const requested = Number(quantity.value);
+    if (mode === 'FREE') {
+        const error = findQuantityError(requested) || freeLabel.error();
+        if (error) showAlert(error, 'error');
+        else await send(FREE.endpoint, { ...freeLabel.payload(), quantity: requested });
+        return;
+    }
     const values = { ...readValues(mode) };
     for (const [field, fallback] of Object.entries(MODES[mode].defaults)) values[field] ||= fallback;
-    const requested = Number(quantity.value);
     const error = findError(mode, values, requested, todayISO());
     if (error) {
         showAlert(error, 'error');
         return;
     }
+    await send(MODES[mode].endpoint, {
+        ...values, quantity: requested, labelType: labelType.value, style: getLabelPrintStyle(mode),
+    });
+}
+
+async function send(endpoint, body) {
     setLoading(true);
     try {
-        showAlert(await api('POST', MODES[mode].endpoint, {
-            ...values, quantity: requested, labelType: labelType.value, style: getLabelPrintStyle(mode),
-        }));
+        showAlert(await api('POST', endpoint, body));
     } catch (failure) {
         showAlert(failure.message, 'error');
     } finally {
@@ -80,10 +97,11 @@ async function print() {
 
 function reuse(entry) {
     switchMode(entry.module);
-    fillForm(entry.module, valuesFromRequest(entry.module, entry.request));
     quantity.value = entry.quantity;
     // A dupla antiga (25 mm) não aparece mais na lista: usa a dupla atual.
     labelType.value = DOUBLE_LABELS.includes(entry.labelType) ? 'STANDARD' : entry.labelType;
+    if (entry.module === 'FREE') freeLabel.load(entry.request);
+    else fillForm(entry.module, valuesFromRequest(entry.module, entry.request));
     updateQuantityInfo();
     refreshPreview();
 }
@@ -97,6 +115,7 @@ for (const [key, config] of Object.entries(MODES)) {
     byId(config.button).addEventListener('click', () => switchMode(key));
     initAutocomplete(byId(config.fields[config.product][0]), byId(config.suggestions), key);
 }
+byId(FREE.button).addEventListener('click', () => switchMode('FREE'));
 document.querySelectorAll('dialog [data-close]').forEach(button =>
     button.addEventListener('click', () => button.closest('dialog').close()));
 quantity.addEventListener('input', updateQuantityInfo);
@@ -107,7 +126,9 @@ initFavicon();
 initForm(() => mode, () => refreshPreview());
 initProductsDialog(() => mode, productsChanged);
 initHistoryDialog(reuse);
-refreshPreview = initLabelPreview(() => mode);
+const refreshStyle = initLabelPreview(() => mode);
+freeLabel = initFreeLabel(() => mode === 'FREE');
+refreshPreview = () => (mode === 'FREE' ? freeLabel.refresh() : refreshStyle());
 switchMode('SIMPLE');
 updateQuantityInfo();
 // Sem o cadastro ainda dá para digitar o produto e imprimir.
