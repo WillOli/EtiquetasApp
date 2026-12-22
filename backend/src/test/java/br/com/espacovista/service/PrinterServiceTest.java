@@ -105,4 +105,63 @@ class PrinterServiceTest {
             verifyNoInteractions(sender);
         }
     }
+    private static FreeLabelRequest free(PrintRequest.LabelType type, FreeLabelRequest.Element... elements) {
+        FreeLabelRequest r = new FreeLabelRequest(); r.setQuantity(2); r.setLabelType(type);
+        r.setElements(java.util.Arrays.asList(elements)); return r;
+    }
+    private static FreeLabelRequest.Element text(String text, double size) {
+        return new FreeLabelRequest.Element("text", text, 2, 2, 36, 5, size, "0", "left", false, 2);
+    }
+    private static FreeLabelRequest.Element shape(String type, double width, double height, int thickness) {
+        return new FreeLabelRequest.Element(type, null, 2, 10, width, height, 0, null, null, false, thickness);
+    }
+    @Test void freeLabelReachesThePrinterInEveryFormatWithoutUsingRegistrations() {
+        PrintService p = printer("Zebra");
+        for (var type : PrintRequest.LabelType.values()) {
+            if (type == PrintRequest.LabelType.DOUBLE_25X25) continue; // Formato antigo, fora da tela: o desenho não cabe.
+            var sent = new java.util.ArrayList<String>(); var records = new java.util.ArrayList<PrintRecord>();
+            try (var sequence = mockStatic(SequenceManager.class)) {
+                new PrinterService(() -> "Zebra", () -> new PrintService[]{p}, (target, zpl) -> sent.add(zpl), records::add)
+                        .printFreeLabel(free(type, text("FESTA {hoje}", 3), shape("hline", 30, 0, 2)));
+                sequence.verifyNoInteractions();
+            }
+            assertEquals(1, sent.size());
+            assertTrue(sent.get(0).startsWith("^XA") && sent.get(0).contains("FESTA ") && sent.get(0).contains("^GB"), type.name());
+            assertFalse(sent.get(0).contains("{hoje}"), "A data deve ser preenchida na impressão");
+            PrintRecord record = records.get(0);
+            assertEquals(LabelModule.FREE, record.module()); assertEquals(type, record.labelType()); assertEquals(2, record.quantity());
+            assertNull(record.firstRegistration()); assertTrue(record.sent());
+            assertTrue(record.requestJson().contains("FESTA {hoje}"), "O histórico guarda o texto original");
+        }
+    }
+    @Test void invalidFreeLabelsNeverReachThePrinter() {
+        PrinterService.Sender sender = mock(PrinterService.Sender.class);
+        PrinterService service = new PrinterService(() -> "Zebra", () -> new PrintService[]{printer("Zebra")}, sender);
+        var type = PrintRequest.LabelType.STANDARD;
+        for (FreeLabelRequest r : new FreeLabelRequest[]{free(type), free(type, text("", 3)), free(type, text("Oi", 1)),
+                free(type, text("Oi", 21)), free(type, text("x".repeat(121), 3)), free(type, text("PROMOÇÃO DE SEXTA", 15)),
+                free(type, shape("hline", 0.1, 0, 2)), free(type, shape("vline", 0, 0.1, 2)), free(type, shape("box", 10, 5, 0)),
+                free(type, shape("box", 10, 5, 17)), free(type, shape("box", 60, 5, 2)), free(type, shape("circle", 10, 5, 2)),
+                free(type, (FreeLabelRequest.Element) null),
+                free(type, java.util.Collections.nCopies(21, text("Oi", 3)).toArray(new FreeLabelRequest.Element[0]))})
+            assertThrows(br.com.espacovista.validation.RequestValidationException.class, () -> service.printFreeLabel(r));
+        verifyNoInteractions(sender);
+    }
+    @Test void validityAndImmediateConsumptionReachThePrinterAndTheHistory() {
+        PrintService p = printer("Zebra"); var sent = new java.util.ArrayList<String>(); var records = new java.util.ArrayList<PrintRecord>();
+        PrinterService service = new PrinterService(() -> "Zebra", () -> new PrintService[]{p}, (target, zpl) -> sent.add(zpl), records::add);
+        for (var type : PrintRequest.LabelType.values()) {
+            ValidadePrintRequest validity = new ValidadePrintRequest(); validity.setProductName("Molho"); validity.setQuantity(1);
+            validity.setDataFabricacao("2026-10-01"); validity.setDataAbertura("2026-10-02"); validity.setDataValidade("2099-10-02");
+            validity.setLabelType(type); service.printValidadeLabel(validity);
+            ImmediateConsumptionRequest immediate = new ImmediateConsumptionRequest(); immediate.setProductName("Bolo"); immediate.setQuantity(1);
+            immediate.setDataFabricacao("2026-10-02"); immediate.setValidade("2099-10-02");
+            immediate.setLabelType(type); service.printImmediateConsumptionLabel(immediate);
+        }
+        assertEquals(2 * PrintRequest.LabelType.values().length, sent.size());
+        for (int i = 0; i < sent.size(); i++) {
+            assertTrue(sent.get(i).toUpperCase().contains(i % 2 == 0 ? "MOLHO" : "BOLO"));
+            assertEquals(i % 2 == 0 ? LabelModule.VALIDITY : LabelModule.IMMEDIATE_CONSUMPTION, records.get(i).module());
+        }
+    }
 }

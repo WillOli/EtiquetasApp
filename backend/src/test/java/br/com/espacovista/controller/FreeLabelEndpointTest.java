@@ -58,6 +58,12 @@ class FreeLabelEndpointTest {
         assertEquals(400, post("/products", "{\"module\":\"FREE\",\"name\":\"X\"}").statusCode());
     }
 
+    @Test void databaseFailureDoesNotStopPrinting() throws Exception {
+        database.close();
+        assertEquals(503, post("/products", "{\"module\":\"SIMPLE\",\"name\":\"X\"}").statusCode());
+        assertEquals(200, post("/print-livre", body("Oi")).statusCode());
+    }
+
     private static String body(String text) {
         return "{\"labelType\":\"STANDARD\",\"quantity\":1,\"elements\":[" + TEXT.formatted(text) + "]}";
     }
