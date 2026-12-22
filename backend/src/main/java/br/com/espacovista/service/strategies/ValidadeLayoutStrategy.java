@@ -48,7 +48,7 @@ public class ValidadeLayoutStrategy implements ILabelStrategy {
                     (widthMm <= 30 ? "Val.: " : "Validade: ") + sanitize(LabelDateFormatter.format(request.getDataValidade()))
                 };
         int quantity = request.getQuantity() > 0 ? request.getQuantity() : 1;
-        LabelPage page = LabelPage.single(pageWidth, pageHeight, lines);
+        LabelPage page = LabelPage.single(pageWidth, pageHeight, 1, lines);
         return new LabelDocument(java.util.Collections.nCopies(quantity, page));
     }
 }

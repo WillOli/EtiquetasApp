@@ -26,11 +26,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class LabelRendererTest {
     @Test
     void rightAlignmentUsesLaboratoryHorizontalOffset() {
-        String styled = render(single50x25(), style("right", 5));
+        String styled = render(single50x25(), style("right", 2));
 
         assertTrue(styled.contains("^PW400"), styled);
-        assertTrue(styled.contains("^LS40^LT0"), styled);
-        assertEquals(5, countFields(styled, 24, 352, 'R'), styled);
+        assertTrue(styled.contains("^LS0^LT0"), "O ^LS positivo andaria para a esquerda, ao contrário da prévia.");
+        assertEquals(5, countFields(styled, 40, 352, 'R'), "+2 mm anda 16 pontos para a direita\n" + styled);
     }
 
     @Test

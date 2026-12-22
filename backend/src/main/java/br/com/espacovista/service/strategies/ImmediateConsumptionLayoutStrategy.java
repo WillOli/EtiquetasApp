@@ -48,7 +48,7 @@ public class ImmediateConsumptionLayoutStrategy implements ILabelStrategy {
                     (widthMm <= 30 ? "Fab.: " : "Fabricação: ") + dataFabricacao,
                     "Validade: " + validade
                 };
-        LabelPage page = LabelPage.single(pageWidth, pageHeight, lines);
+        LabelPage page = LabelPage.single(pageWidth, pageHeight, 1, lines);
         return new LabelDocument(java.util.Collections.nCopies(Math.max(1, request.getQuantity()), page));
     }
 }

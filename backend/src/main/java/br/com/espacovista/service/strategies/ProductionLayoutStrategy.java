@@ -88,7 +88,7 @@ public class ProductionLayoutStrategy implements ILabelStrategy {
         };
         java.util.List<Sticker> stickers = new java.util.ArrayList<>();
         for (int column = 0; column < columns; column++) {
-            stickers.add(new Sticker(column * (labelWidth + gap), labelWidth, labelHeight, java.util.List.of(lines)));
+            stickers.add(new Sticker(column * (labelWidth + gap), labelWidth, labelHeight, java.util.List.of(lines), 1));
         }
         LabelPage page = new LabelPage(pageWidth, labelHeight, columns, stickers, false);
         return new LabelDocument(java.util.Collections.nCopies(Math.max(1, request.getQuantity()), page));

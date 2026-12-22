@@ -67,14 +67,14 @@ class Pair40Test {
                         int left = f.sticker() * 344;
                         assertTrue(f.x() >= left && f.x() + f.width() <= left + 320, f.toString());
                         assertTrue(f.y() >= 0 && f.y() + f.font() * f.lines() <= 200, f.toString());
-                        assertTrue(Pair40.lineCount(f.text(), f.font(), f.width()) <= f.lines(), "Texto cortado: " + f);
+                        assertTrue(FittedRows.lineCount(f.text(), f.font(), f.width(), '0') <= f.lines(), "Texto cortado: " + f);
                     }
                 }
     }
 
     /** Larguras medidas na foto das amostras: 115 dots com fonte 19 e 103 dots com fonte 12. */
     @Test void textWidthMatchesThePrintedSamples() {
-        assertEquals(115, Pair40.textWidth("BOLO DE COCO") * 19, 4);
-        assertEquals(103, Pair40.textWidth("SETOR: CONFEITARIA") * 12, 4);
+        assertEquals(115, LabelFont.textWidth("BOLO DE COCO", '0') * 19, 4);
+        assertEquals(103, LabelFont.textWidth("SETOR: CONFEITARIA", '0') * 12, 4);
     }
 }

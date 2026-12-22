@@ -85,7 +85,9 @@ Situação em 15/12/2026: migração de diretórios/packages e CI concluídas (s
 | Nome longo | A prévia avisa quando a letra do produto fica menor que 1,25 mm. |
 | Código | Factory pura (a reserva da sequência fica no `PrinterService`), validador enxuto, JavaScript em módulos com testes, arquivos sem uso removidos. |
 | Etiqueta dupla | A tela usa `STANDARD` (2 × 40 × 25 mm, 3 mm entre as etiquetas) nos quatro módulos, medidas tiradas das amostras impressas. Produto em destaque, letras maiores e correção vertical de 1,75 mm (`^LT14`, em `Pair40`). `DOUBLE_25X25` continua aceito pela API, sem mudança, mas saiu da tela. Impressão aprovada pelo responsável em 22/12/2026. |
-| Demais formatos | Sem mudança: o retrato do ZPL é idêntico. A validação física pendente continua sendo a de 15/12/2026. |
+| Simples de 50 mm (50 × 25 e 50 × 30) | O ajuste horizontal agora anda para o mesmo lado da prévia (antes ia no `^LS`, que inverte). Produto em destaque, texto sempre dentro da etiqueta. O rolo das amostras de 22/12/2026 mede 50 × 30 mm. **Falta nova amostra física.** |
+| Tipografias Compacta e Monoespaçada | Saíam com quase o dobro da largura e uma linha sobre a outra, em todos os formatos. Corrigido na proporção do `^A`. |
+| Demais formatos | Na letra padrão, sem mudança: o retrato do ZPL é idêntico. A validação física pendente continua sendo a de 15/12/2026. |
 
 ## Verificação final desta entrega
 
