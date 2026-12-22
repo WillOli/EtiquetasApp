@@ -17,7 +17,11 @@ public record LabelPage(int width, int height, int columns, List<Sticker> sticke
     }
 
     public static LabelPage single(int width, int height, String... lines) {
-        return new LabelPage(width, height, 1, List.of(new Sticker(0, width, height, List.of(lines))), false);
+        return single(width, height, 0, lines);
+    }
+
+    public static LabelPage single(int width, int height, int productLine, String[] lines) {
+        return new LabelPage(width, height, 1, List.of(new Sticker(0, width, height, List.of(lines), productLine)), false);
     }
 
     /** Duas etiquetas lado a lado. A de 40 mm usa a distância real do rolo; a de 25 mm, a geometria original. */

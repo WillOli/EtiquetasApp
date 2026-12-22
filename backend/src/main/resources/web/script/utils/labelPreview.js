@@ -126,8 +126,6 @@ function drawPage(page, mode, previewLabels, cardAlignment) {
         Object.assign(content.style, {
             position: 'absolute',
             inset: '0',
-            // ^LS desloca a etiqueta inteira de 50 mm.
-            transform: page.shiftDots ? `translateX(${percent(page.shiftDots, sticker.width)})` : 'none',
         });
         const fields = document.createElement('div');
         fields.className = 'label-preview-fields';
@@ -142,7 +140,7 @@ function drawPage(page, mode, previewLabels, cardAlignment) {
             value.textContent = field.text;
             row.appendChild(value);
             // A fonte da Zebra é condensada: sem isto a prévia mostraria cortado um texto que cabe.
-            if (page.topDots && page.fontFamily === '0') {
+            if ((page.topDots || page.width === 50 * DOTS_PER_MM) && page.fontFamily === '0') {
                 Object.assign(value.style, {
                     flex: '0 0 125%',
                     transform: 'scaleX(0.8)',
