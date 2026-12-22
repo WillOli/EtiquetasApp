@@ -36,7 +36,8 @@ class AlignedLayoutTest {
         for (PrintRequest.LabelType type : PrintRequest.LabelType.values()) {
             for (String mode : new String[] {"simple", "validity", "immediate", "production"}) {
                 String styled = LabelRenderer.render(strategy(mode, type).document(), style);
-                assertTrue(styled.contains(type == PrintRequest.LabelType.STANDARD ? "^LH0,0^LS0^LT14" : "^LH0,0^LS0^LT0"), mode + " " + type + "\n" + styled);
+                assertTrue(styled.contains(type == PrintRequest.LabelType.STANDARD ? "^LH0,0^LS0^LT14"
+                        : type == PrintRequest.LabelType.SIXTY_TWO_MM ? "^LH0,0^LS0^LT8" : "^LH0,0^LS0^LT0"), mode + " " + type + "\n" + styled);
                 for (String page : styled.split("(?=\\^XA)")) {
                     if (page.isBlank()) continue;
                     assertPage(mode, type, page);

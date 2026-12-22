@@ -34,15 +34,15 @@ public class ProductionLayoutStrategy implements ILabelStrategy {
         String horaDesc = formatHora(request.getHorarioDescarte());
 
         String[] lines = {
-                "ETIQUETA DE PRODUCAO",
+                "ETIQUETA DE PRODUÇÃO",
                 "Produto: " + sanitize(request.getProductName()),
                 "Data Prep: " + sanitize(dataPrep),
                 "Validade: " + sanitize(dataVal),
                 "Hora Prep: " + sanitize(horaPrep),
                 "Descarte: " + sanitize(horaDesc)
         };
-        // Etiqueta contínua de 80 × 30 mm.
-        LabelPage page = LabelPage.single(640, 240, lines);
+        // Etiqueta contínua de 80 × 25 mm, a mesma dos outros módulos. Com 30 mm o descarte saía fora do papel.
+        LabelPage page = LabelPage.single(640, 200, 1, lines);
         return new LabelDocument(java.util.Collections.nCopies(Math.max(1, request.getQuantity()), page));
     }
 

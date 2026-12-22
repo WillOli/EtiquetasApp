@@ -63,7 +63,7 @@ public final class LabelRenderer {
             int band = LabelGrid.bandHeight(sticker.height(), count);
             int gridWidth = LabelGrid.contentWidth(sticker.width());
             FittedRows.Row[] fitted = fittedRows(geometry, sticker, style, family.charAt(0));
-            if (geometry == Geometry.SINGLE_50) stickerOffsetY = Single50.clampOffset(fitted, stickerOffsetY, page.height());
+            if (geometry == Geometry.SINGLE) stickerOffsetY = SingleLabel.clampOffset(fitted, stickerOffsetY, page.height());
             for (int row = 0; row < count; row++) {
                 String text = sticker.lines().get(row);
                 int font;
@@ -79,28 +79,13 @@ public final class LabelRenderer {
                     lines = placement.lines();
                     top = (int) Math.round(rows[row] * spacing);
                 }
-                int x;
-                int width;
-                switch (geometry) {
-                    case DOUBLE_25, DOUBLE_40, SINGLE_50 -> {
-                        // A caixa conserva a largura útil e só se move até a margem, nunca para fora da etiqueta.
-                        x = sticker.x() + MARGIN + clamp(stickerOffsetX, -MARGIN, MARGIN);
-                        width = gridWidth;
-                    }
-                    case CONTINUOUS_80X25 -> {
-                        x = sticker.x() + MARGIN + offsetX;
-                        width = Math.max(1, gridWidth - offsetX);
-                    }
-                    default -> {
-                        x = sticker.x() + MARGIN + offsetX;
-                        width = gridWidth;
-                    }
-                }
+                // A caixa conserva a largura útil e só se move até a margem, nunca para fora da etiqueta.
+                int x = sticker.x() + MARGIN + clamp(stickerOffsetX, -MARGIN, MARGIN);
                 int y = top + stickerOffsetY;
                 if (geometry.isDouble()) {
                     y = clamp(y, 0, Math.max(0, page.height() - font * lines));
                 }
-                fields.add(new PlacedField(index, x, y, font, width, lines, alignment, text));
+                fields.add(new PlacedField(index, x, y, font, gridWidth, lines, alignment, text));
             }
         }
         fields = shrinkFontsBeforeTheNextRow(fields, page.height());
@@ -110,7 +95,7 @@ public final class LabelRenderer {
             borders.add(new PlacedPage.Box(sticker.x(), sticker.width(), page.height()));
         }
         return new PlacedPage(page.width(), page.height(),
-                geometry == Geometry.DOUBLE_40 ? Pair40.TOP_CORRECTION : 0, family,
+                topCorrection(geometry, page.width()), family,
                 "solid".equals(style.getBorder()), page.stickers(), borders, fields);
     }
 
@@ -139,8 +124,16 @@ public final class LabelRenderer {
         int width = LabelGrid.contentWidth(sticker.width());
         return switch (geometry) {
             case DOUBLE_40 -> Pair40.rows(sticker, width, style.getSpacing(), style.getFontScale(), family);
-            case SINGLE_50 -> Single50.rows(sticker, width, style.getSpacing(), style.getFontScale(), family);
-            default -> null;
+            case SINGLE -> SingleLabel.rows(sticker, width, style.getSpacing(), style.getFontScale(), family);
+            case DOUBLE_25 -> null;
+        };
+    }
+
+    private static int topCorrection(Geometry geometry, int pageWidth) {
+        return switch (geometry) {
+            case DOUBLE_40 -> Pair40.TOP_CORRECTION;
+            case SINGLE -> SingleLabel.topCorrection(pageWidth);
+            case DOUBLE_25 -> 0;
         };
     }
 
@@ -182,17 +175,15 @@ public final class LabelRenderer {
 
     /** Formatos físicos com regras próprias de posicionamento. */
     private enum Geometry {
-        DOUBLE_25, DOUBLE_40, SINGLE_50, CONTINUOUS_80X25, CONTINUOUS_80X30;
+        DOUBLE_25, DOUBLE_40, SINGLE;
 
         boolean isDouble() {
             return this == DOUBLE_25 || this == DOUBLE_40;
         }
 
         static Geometry of(LabelPage page) {
-            int width = page.stickerWidth();
-            if (page.columns() > 1) return width <= 25 * DOTS_PER_MM ? DOUBLE_25 : DOUBLE_40;
-            if (width == 50 * DOTS_PER_MM) return SINGLE_50;
-            return page.height() == 25 * DOTS_PER_MM ? CONTINUOUS_80X25 : CONTINUOUS_80X30;
+            if (page.columns() == 1) return SINGLE;
+            return page.stickerWidth() <= 25 * DOTS_PER_MM ? DOUBLE_25 : DOUBLE_40;
         }
     }
 

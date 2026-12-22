@@ -26,8 +26,8 @@ public class ProductionLayoutStrategyTest {
         assertNotNull(zpl);
         assertTrue(zpl.contains("^XA"));
         assertTrue(zpl.contains("^PW640"));
-        assertTrue(zpl.contains("^LL240"));
-        assertTrue(zpl.contains("ETIQUETA DE PRODUCAO"));
+        assertTrue(zpl.contains("^LL200"));
+        assertTrue(zpl.contains("ETIQUETA DE PRODUÇÃO"));
         assertTrue(zpl.contains("Produto: Frango Picado Temperado"));
         assertTrue(zpl.contains("Data Prep: 31/08/2026"));
         assertTrue(zpl.contains("Validade: 05/09/2026"));
