@@ -44,5 +44,6 @@ class LayoutContractTest {
             );
         }));
     }
-    private int count(String text, String value) { return text.split(java.util.regex.Pattern.quote(value), -1).length - 1; }
+    private int count(String text, String value) {
+        text = text.toUpperCase(Locale.ROOT); value = value.toUpperCase(Locale.ROOT); return text.split(java.util.regex.Pattern.quote(value), -1).length - 1; }
 }

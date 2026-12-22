@@ -44,6 +44,7 @@ class PrintValidationIntegrationTest {
         for (String key : List.of("dataFabricacao", "dataAbertura", "dataValidade", "validade", "dataPreparacao")) {
             json.addProperty(key, "2026-10-02");
         }
+        for (String key : List.of("dataValidade", "validade")) json.addProperty(key, "2099-10-02");
         json.addProperty("horarioPreparo", "08:30");
         json.addProperty("horarioDescarte", "12:30");
         json.addProperty("quantity", 1);
@@ -114,12 +115,13 @@ class PrintValidationIntegrationTest {
     @Test void chronologyAndProductionLayout() throws Exception {
         for (String route : ROUTES) {
             JsonObject json = valid();
-            json.addProperty(route.equals(ROUTES[2]) ? "validade" : "dataValidade", "2026-10-01");
+            for (String base : List.of("dataFabricacao", "dataAbertura", "dataPreparacao")) json.addProperty(base, "2099-10-03");
             rejected(route, json.toString());
         }
         JsonObject json = valid(); json.addProperty("dataAbertura", "2026-10-01");
         rejected(ROUTES[1], json.toString());
-        json = valid(); json.addProperty("labelType", "STANDARD"); rejected(ROUTES[3], json.toString());
+        json = valid(); json.addProperty("labelType", "STANDARD"); reset(printer);
+        assertEquals(200, post(ROUTES[3], json.toString()).statusCode(), "A dupla de 40 mm vale para todos os módulos");
         json = valid(); json.addProperty("setor", " "); rejected(ROUTES[0], json.toString());
     }
 
@@ -141,8 +143,21 @@ class PrintValidationIntegrationTest {
     @Test void acceptsBrazilianDatesAndLeapDay() throws Exception {
         for (String route : ROUTES) {
             reset(printer); JsonObject json = valid();
-            for (String field : List.of("dataFabricacao", "dataAbertura", "dataValidade", "validade", "dataPreparacao"))
-                json.addProperty(field, " 29/02/2024 ");
+            for (String field : List.of("dataFabricacao", "dataAbertura", "dataPreparacao")) json.addProperty(field, " 29/02/2024 ");
+            for (String field : List.of("dataValidade", "validade")) json.addProperty(field, " 29/02/2096 ");
+            assertEquals(200, post(route, json.toString()).statusCode());
+        }
+    }
+
+    @Test void rejectsLabelsAlreadyExpiredButAcceptsExpiringToday() throws Exception {
+        java.time.LocalDate today = java.time.LocalDate.now();
+        for (String route : ROUTES) {
+            JsonObject json = valid();
+            for (String base : List.of("dataFabricacao", "dataAbertura", "dataPreparacao")) json.addProperty(base, "2020-01-01");
+            for (String field : List.of("dataValidade", "validade")) json.addProperty(field, today.minusDays(1).toString());
+            rejected(route, json.toString());
+            for (String field : List.of("dataValidade", "validade")) json.addProperty(field, today.toString());
+            reset(printer);
             assertEquals(200, post(route, json.toString()).statusCode());
         }
     }

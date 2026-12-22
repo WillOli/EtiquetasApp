@@ -30,11 +30,14 @@ public class ImmediateConsumptionStandardStrategy extends AbstractTwoColumnStrat
                 }
                 : new String[] {
                     "CONSUMO IMEDIATO",
-                    "Produto: " + product,
-                    "Fabricação: " + manufacturing,
-                    "Validade: " + validity
+                    product.toUpperCase(java.util.Locale.ROOT),
+                    "FAB.: " + manufacturing,
+                    "VAL.: " + validity
                 };
     }
+
+    @Override
+    protected int productLine() { return 1; }
 
     private static int widthOf(ImmediateConsumptionRequest request) {
         return request.getLabelType() == null ? 40 : request.getLabelType().getWidthMm();

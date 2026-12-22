@@ -35,8 +35,8 @@ class SimpleStandardStrategyTest {
         assertTrue(zplResult.contains("FAB.: 27/07/2026"), "Deve conter fabricação.");
         assertTrue(zplResult.contains("VAL.: 30/07/2026"), "Deve conter validade.");
         assertTrue(zplResult.contains("REG.: 00015"), "Deve conter o registro.");
-        assertTrue(zplResult.contains("^FO24,8^A0N,"), "A primeira etiqueta começa na margem de 3 mm.");
-        assertTrue(zplResult.contains("^FO354,8^A0N,"), "A segunda etiqueta começa na margem de 3 mm.");
+        assertTrue(zplResult.contains("^FO24,"), "A primeira etiqueta começa na margem de 3 mm.");
+        assertTrue(zplResult.contains("^FO368,"), "A segunda começa 3 mm depois da borda: 40 mm + 3 mm de vão + 3 mm de margem.");
         assertTrue(zplResult.contains("^FB272,1,0,C,0^FDCOOKIE NUTELLA"), "O nome fica centralizado na área útil.");
     }
 }

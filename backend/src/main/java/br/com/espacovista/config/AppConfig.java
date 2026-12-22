@@ -64,4 +64,11 @@ public final class AppConfig {
                 "EspacoVista", "EtiquetasApp", "data", "sequence.txt") : Path.of(configured))
                 .toAbsolutePath().normalize();
     }
+
+    /** Banco de produtos e histórico; por padrão fica ao lado do arquivo da sequência. */
+    public static Path getDatabaseFilePath() {
+        String configured = value("database.file", "ETIQUETAS_DATABASE_FILE", "");
+        return (configured.isBlank() ? getSequenceFilePath().resolveSibling("etiquetas.db") : Path.of(configured))
+                .toAbsolutePath().normalize();
+    }
 }

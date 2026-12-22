@@ -3,8 +3,10 @@ package br.com.espacovista.service.strategies;
 import br.com.espacovista.service.layout.LabelDocument;
 import br.com.espacovista.service.layout.LabelPage;
 import br.com.espacovista.service.layout.Sticker;
+import br.com.espacovista.service.LabelDateFormatter;
 import static br.com.espacovista.service.ZplSanitizer.sanitize;
 
+import br.com.espacovista.model.PrintRequest;
 import br.com.espacovista.model.ProductionRequest;
 
 public class ProductionLayoutStrategy implements ILabelStrategy {
@@ -17,12 +19,15 @@ public class ProductionLayoutStrategy implements ILabelStrategy {
 
     @Override
     public LabelDocument document() {
+        if (request.getLabelType() != null && request.getLabelType() == PrintRequest.LabelType.STANDARD) {
+            return generateForPair40();
+        }
         if (request.getLabelType() != null && request.getLabelType().isNewStockType()) {
             return generateForNewStock();
         }
-        // Converte "2026-08-31" para "31/08/2026" diretamente via String
-        String dataPrep = formatData(request.getDataPreparacao());
-        String dataVal = formatData(request.getDataValidade());
+        // Converte "2026-08-31" para "31/08/2026"
+        String dataPrep = LabelDateFormatter.format(request.getDataPreparacao());
+        String dataVal = LabelDateFormatter.format(request.getDataValidade());
 
         // Formata os horários se vierem no formato HH:mm (ex: "16:44" -> "16h 44min")
         String horaPrep = formatHora(request.getHorarioPreparo());
@@ -41,6 +46,23 @@ public class ProductionLayoutStrategy implements ILabelStrategy {
         return new LabelDocument(java.util.Collections.nCopies(Math.max(1, request.getQuantity()), page));
     }
 
+    /** Dupla de 40 mm: data e hora do preparo dividem a linha para sobrar altura para o produto. */
+    private LabelDocument generateForPair40() {
+        String[] lines = {
+                "PRODUÇÃO",
+                sanitize(request.getProductName()).toUpperCase(java.util.Locale.ROOT),
+                sanitize("PREP.: " + LabelDateFormatter.format(request.getDataPreparacao()) + " " + shortTime(request.getHorarioPreparo())),
+                sanitize("DESCARTE: " + shortTime(request.getHorarioDescarte())),
+                sanitize("VAL.: " + LabelDateFormatter.format(request.getDataValidade()))
+        };
+        LabelPage page = LabelPage.pair(40, 25, 1, lines, lines, false);
+        return new LabelDocument(java.util.Collections.nCopies(Math.max(1, request.getQuantity()), page));
+    }
+
+    private static String shortTime(String time) {
+        return time == null ? "" : time.length() > 5 ? time.substring(0, 5) : time;
+    }
+
     private LabelDocument generateForNewStock() {
         var type = request.getLabelType();
         int labelWidth = type.getWidthMm() * br.com.espacovista.service.ZplConstants.DOTS_PER_MM;
@@ -48,8 +70,8 @@ public class ProductionLayoutStrategy implements ILabelStrategy {
         int columns = type.isDoubleLabel() ? 2 : 1;
         int gap = type.isDoubleLabel() ? br.com.espacovista.service.ZplConstants.GAP_HORIZONTAL_DOTS : 0;
         int pageWidth = columns * labelWidth + (type.isDoubleLabel() ? gap * 2 : 0);
-        String prepDate = formatData(request.getDataPreparacao());
-        String valDate = formatData(request.getDataValidade());
+        String prepDate = LabelDateFormatter.format(request.getDataPreparacao());
+        String valDate = LabelDateFormatter.format(request.getDataValidade());
         String prepTime = formatHora(request.getHorarioPreparo());
         String discardTime = formatHora(request.getHorarioDescarte());
         String prepLabel = type.getWidthMm() <= 30 ? "Prep.: " : "Data Prep: ";
@@ -70,15 +92,6 @@ public class ProductionLayoutStrategy implements ILabelStrategy {
         }
         LabelPage page = new LabelPage(pageWidth, labelHeight, columns, stickers, false);
         return new LabelDocument(java.util.Collections.nCopies(Math.max(1, request.getQuantity()), page));
-    }
-
-    private String formatData(String dateStr) {
-        if (dateStr == null || !dateStr.contains("-")) return dateStr != null ? dateStr : "";
-        String[] p = dateStr.split("-");
-        if (p.length == 3) {
-            return p[2] + "/" + p[1] + "/" + p[0]; // YYYY-MM-DD virou DD/MM/YYYY
-        }
-        return dateStr;
     }
 
     private String formatHora(String horaStr) {

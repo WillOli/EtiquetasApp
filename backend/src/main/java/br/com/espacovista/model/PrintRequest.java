@@ -32,6 +32,8 @@ public class PrintRequest {
         public int getWidthMm() { return widthMm; }
         public int getHeightMm() { return heightMm; }
         public boolean isDoubleLabel() { return doubleLabel; }
+        /** Etiquetas que saem da impressora: nas duplas, cada unidade pedida é um par. */
+        public int physicalCount(int quantity) { return doubleLabel ? quantity * 2 : quantity; }
         public boolean isNewStockType() {
             return this == SINGLE_25X50 || this == DOUBLE_25X25 || this == SINGLE_30X50;
         }

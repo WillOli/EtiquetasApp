@@ -138,7 +138,7 @@ class LabelRendererTest {
                 style("right", 0));
 
         assertEquals(5, countFields(styled, 24, 272, 'R'), styled);
-        assertEquals(5, countFields(styled, 354, 272, 'R'), styled);
+        assertEquals(5, countFields(styled, 368, 272, 'R'), styled);
     }
 
     @Test
@@ -152,10 +152,10 @@ class LabelRendererTest {
 
         String validityZpl = render(new ValidadeStandardStrategy(validity), style("left", 0));
         String immediateZpl = render(new ImmediateConsumptionStandardStrategy(immediate), style("left", 0));
-        assertEquals(4, countFields(validityZpl, 24, 272, 'L'), validityZpl);
-        assertEquals(4, countFields(validityZpl, 354, 272, 'L'), validityZpl);
+        assertEquals(5, countFields(validityZpl, 24, 272, 'L'), validityZpl);
+        assertEquals(5, countFields(validityZpl, 368, 272, 'L'), validityZpl);
         assertEquals(4, countFields(immediateZpl, 24, 272, 'L'), immediateZpl);
-        assertEquals(4, countFields(immediateZpl, 354, 272, 'L'), immediateZpl);
+        assertEquals(4, countFields(immediateZpl, 368, 272, 'L'), immediateZpl);
     }
 
     @Test

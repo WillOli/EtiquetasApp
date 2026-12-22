@@ -26,9 +26,9 @@ public class ImmediateConsumptionStandardStrategyTest {
         assertNotNull(contentCol1);
 
         assertTrue(contentCol0.contains("CONSUMO IMEDIATO"));
-        assertTrue(contentCol0.contains("Produto: Coxinha"));
+        assertTrue(contentCol0.contains("COXINHA"));
 
         assertTrue(contentCol1.contains("CONSUMO IMEDIATO"));
-        assertTrue(contentCol1.contains("Produto: Coxinha"));
+        assertTrue(contentCol1.contains("COXINHA"));
     }
 }

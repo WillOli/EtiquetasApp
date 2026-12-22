@@ -26,7 +26,7 @@ public class ValidadeStandardStrategyTest {
         String zpl = strategy.generateZpl();
 
         assertNotNull(zpl);
-        int occurrences = countOccurrences(zpl, "Bolo de Teste");
+        int occurrences = countOccurrences(zpl, "BOLO DE TESTE");
         assertEquals(2, occurrences, "O nome do produto deve aparecer duas vezes.");
     }
 

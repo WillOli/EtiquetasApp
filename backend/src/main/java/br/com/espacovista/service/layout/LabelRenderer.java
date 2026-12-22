@@ -60,23 +60,30 @@ public final class LabelRenderer {
             int[] rows = LabelGrid.rows(sticker.height(), count);
             int band = LabelGrid.bandHeight(sticker.height(), count);
             int gridWidth = LabelGrid.contentWidth(sticker.width());
+            Pair40.Row[] pairRows = geometry == Geometry.DOUBLE_40
+                    ? Pair40.rows(sticker, gridWidth, style.getSpacing(), style.getFontScale()) : null;
             for (int row = 0; row < count; row++) {
                 String text = sticker.lines().get(row);
-                LabelGrid.Placement placement = LabelGrid.place(text, gridWidth, band);
-                int font = Math.max(8, (int) Math.round(placement.font() * style.getFontScale() / 100.0));
+                int font;
+                int lines;
+                int top;
+                if (pairRows != null) {
+                    font = pairRows[row].font();
+                    lines = pairRows[row].lines();
+                    top = pairRows[row].y();
+                } else {
+                    LabelGrid.Placement placement = LabelGrid.place(text, gridWidth, band);
+                    font = Math.max(8, (int) Math.round(placement.font() * style.getFontScale() / 100.0));
+                    lines = placement.lines();
+                    top = (int) Math.round(rows[row] * spacing);
+                }
                 int x;
                 int width;
                 switch (geometry) {
-                    case DOUBLE_25 -> {
+                    case DOUBLE_25, DOUBLE_40 -> {
                         // A caixa conserva a largura útil e só se move até a margem, nunca para fora da etiqueta.
                         x = sticker.x() + MARGIN + clamp(stickerOffsetX, -MARGIN, MARGIN);
                         width = gridWidth;
-                    }
-                    case DOUBLE_40 -> {
-                        // A caixa fica 3 mm dentro da etiqueta e encolhe se o laboratório empurrar para a direita.
-                        int local = clamp(MARGIN + stickerOffsetX, 0, sticker.width() - MARGIN);
-                        x = sticker.x() + local;
-                        width = sticker.width() - MARGIN - local;
                     }
                     case SINGLE_50 -> {
                         // O deslocamento horizontal desta etiqueta vai inteiro para o ^LS da página.
@@ -92,30 +99,29 @@ public final class LabelRenderer {
                         width = gridWidth;
                     }
                 }
-                int y = (int) Math.round(rows[row] * spacing) + stickerOffsetY;
+                int y = top + stickerOffsetY;
                 if (geometry.isDouble()) {
-                    y = clamp(y, 0, Math.max(0, page.height() - font * placement.lines()));
+                    y = clamp(y, 0, Math.max(0, page.height() - font * lines));
                 }
-                fields.add(new PlacedField(index, x, y, font, width, placement.lines(), alignment, text));
+                fields.add(new PlacedField(index, x, y, font, width, lines, alignment, text));
             }
         }
         fields = shrinkFontsBeforeTheNextRow(fields, page.height());
 
         List<PlacedPage.Box> borders = new ArrayList<>();
-        int stickerWidth = page.stickerWidth();
-        int pitch = page.columns() > 1 ? (page.width() - stickerWidth * page.columns()) / page.columns() + stickerWidth : stickerWidth;
-        for (int column = 0; column < page.columns(); column++) {
-            borders.add(new PlacedPage.Box(column * pitch, stickerWidth, page.height()));
+        for (Sticker sticker : page.stickers()) {
+            borders.add(new PlacedPage.Box(sticker.x(), sticker.width(), page.height()));
         }
         int shift = geometry == Geometry.SINGLE_50 ? offsetX : 0;
-        return new PlacedPage(page.width(), page.height(), shift, style.getFontFamily(),
+        return new PlacedPage(page.width(), page.height(), shift,
+                geometry == Geometry.DOUBLE_40 ? Pair40.TOP_CORRECTION : 0, style.getFontFamily(),
                 "solid".equals(style.getBorder()), page.stickers(), borders, fields);
     }
 
     public static String toZpl(PlacedPage page) {
         StringBuilder zpl = new StringBuilder(256 + page.fields().size() * 64);
         zpl.append("^XA\n^CI28\n^PW").append(page.width()).append("\n^LL").append(page.height()).append('\n');
-        zpl.append("^LH0,0^LS").append(page.shiftDots()).append("^LT0\n");
+        zpl.append("^LH0,0^LS").append(page.shiftDots()).append("^LT").append(page.topDots()).append('\n');
         for (PlacedField field : page.fields()) {
             zpl.append("^FO").append(field.x()).append(',').append(field.y())
                     .append("^A").append(page.fontFamily()).append("N,").append(field.font()).append(',').append(field.font())

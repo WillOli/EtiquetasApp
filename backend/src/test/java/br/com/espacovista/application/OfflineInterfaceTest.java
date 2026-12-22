@@ -36,7 +36,7 @@ class OfflineInterfaceTest {
 
     @Test
     void localTailwindStylesheetIsServed() throws Exception {
-        Javalin app = Main.createApp(mock(LabelPrintingUseCase.class)).start("127.0.0.1", 0);
+        Javalin app = Main.createApp(mock(LabelPrintingUseCase.class), br.com.espacovista.storage.Database.inMemory()).start("127.0.0.1", 0);
         try {
             HttpResponse<String> response = HttpClient.newHttpClient().send(
                     HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + app.port() + "/web/css/tailwind.css")).build(),

@@ -3,11 +3,15 @@ package br.com.espacovista.service.layout;
 import java.util.List;
 
 /**
- * Uma etiqueta física dentro da página: posição da coluna, tamanho em dots e as linhas de texto.
- * As linhas já chegam sanitizadas pela strategy.
+ * Uma etiqueta física dentro da página: posição horizontal, tamanho em dots e linhas de texto.
+ * As linhas já chegam sanitizadas; a ordem é a ordem de impressão.
+ *
+ * @param productLine índice da linha com o nome do produto, que a dupla de 40 mm destaca
  */
-public record Sticker(int x, int width, int height, List<String> lines) {
+public record Sticker(int x, int width, int height, List<String> lines, int productLine) {
     public Sticker {
-        lines = lines.stream().map(line -> line == null ? "" : line).toList();
+        lines = List.copyOf(lines);
     }
+
+    public Sticker(int x, int width, int height, List<String> lines) { this(x, width, height, lines, 0); }
 }

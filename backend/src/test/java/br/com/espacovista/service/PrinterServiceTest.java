@@ -13,7 +13,7 @@ class PrinterServiceTest {
     }
     private ProductionRequest valid() {
         ProductionRequest r = new ProductionRequest(); r.setProductName("Café"); r.setQuantity(3);
-        r.setDataPreparacao("2026-10-02"); r.setDataValidade("2026-10-02");
+        r.setDataPreparacao("2026-10-02"); r.setDataValidade("2099-10-02");
         r.setHorarioPreparo("10:00"); r.setHorarioDescarte("12:00"); r.setLabelType(PrintRequest.LabelType.SIXTY_TWO_MM); return r;
     }
     @Test void selectsConfiguredPrinterEvenWhenAnotherIsFirst() throws Exception {
@@ -54,15 +54,51 @@ class PrinterServiceTest {
         } finally { Thread.interrupted(); }
     }
     @Test void invalidProductionNeverTouchesPrinter() {
-        ProductionRequest r = valid(); r.setLabelType(PrintRequest.LabelType.STANDARD);
+        ProductionRequest r = valid(); r.setLabelType(null);
         PrinterService.Sender sender = mock(PrinterService.Sender.class);
         PrinterService service = new PrinterService(() -> { fail("Printer should not be looked up"); return ""; }, () -> new PrintService[0], sender);
         assertThrows(br.com.espacovista.validation.RequestValidationException.class, () -> service.printProductionLabel(r)); verifyNoInteractions(sender);
     }
+    private PrintRequest simple(int quantity, PrintRequest.LabelType type) {
+        PrintRequest r = new PrintRequest(); r.setText("Pão"); r.setSetor("Cozinha"); r.setQuantity(quantity);
+        r.setDataFabricacao("2026-10-02"); r.setDataValidade("2099-10-02"); r.setLabelType(type); return r;
+    }
+    @Test void reservesOneRegistrationPerPhysicalLabelAndRecordsTheRange() {
+        PrintService p = printer("Zebra");
+        for (int quantity : new int[]{1, 2, 3}) for (var type : PrintRequest.LabelType.values()) {
+            int physical = type.isDoubleLabel() ? quantity * 2 : quantity;
+            var sent = new java.util.ArrayList<String>(); var records = new java.util.ArrayList<PrintRecord>();
+            try (var sequence = mockStatic(SequenceManager.class)) {
+                sequence.when(() -> SequenceManager.getNextSequenceAndIncrement(physical)).thenReturn(100L);
+                new PrinterService(() -> "Zebra", () -> new PrintService[]{p}, (target, zpl) -> sent.add(zpl), records::add)
+                        .printLabels(simple(quantity, type));
+                sequence.verify(() -> SequenceManager.getNextSequenceAndIncrement(physical));
+            }
+            for (int i = 0; i < physical; i++) assertTrue(sent.get(0).contains(String.format("REG.: %05d", 100 + i)));
+            assertEquals(1, records.size());
+            assertEquals(100L, records.get(0).firstRegistration());
+            assertEquals(100L + physical - 1, records.get(0).lastRegistration());
+            assertTrue(records.get(0).sent());
+        }
+    }
+    @Test void failedSendIsRecordedAsNotSent() {
+        PrintService p = printer("Zebra"); var records = new java.util.ArrayList<PrintRecord>();
+        PrinterService service = new PrinterService(() -> "Zebra", () -> new PrintService[]{p},
+                (target, zpl) -> { throw new java.io.IOException("offline"); }, records::add);
+        assertThrows(PrinterService.PrinterServiceException.class, () -> service.printProductionLabel(valid()));
+        assertEquals(1, records.size()); assertFalse(records.get(0).sent()); assertNull(records.get(0).firstRegistration());
+    }
+    @Test void historyFailureDoesNotLookLikeAPrintFailure() {
+        PrintService p = printer("Zebra"); var sent = new java.util.ArrayList<String>();
+        PrinterService service = new PrinterService(() -> "Zebra", () -> new PrintService[]{p}, (target, zpl) -> sent.add(zpl),
+                record -> { throw new IllegalStateException("disk full"); });
+        assertDoesNotThrow(() -> service.printProductionLabel(valid()));
+        assertEquals(1, sent.size());
+    }
     @Test void sequenceFailurePreventsAnySend() {
         PrintService p = printer("Zebra"); PrinterService.Sender sender = mock(PrinterService.Sender.class);
         PrintRequest r = new PrintRequest(); r.setText("Pão"); r.setSetor("Cozinha"); r.setQuantity(1);
-        r.setDataFabricacao("2026-10-02"); r.setDataValidade("2026-10-02"); r.setLabelType(PrintRequest.LabelType.SIXTY_TWO_MM);
+        r.setDataFabricacao("2026-10-02"); r.setDataValidade("2099-10-02"); r.setLabelType(PrintRequest.LabelType.SIXTY_TWO_MM);
         try (var sequence = mockStatic(SequenceManager.class)) {
             sequence.when(() -> SequenceManager.getNextSequenceAndIncrement(1)).thenThrow(new SequenceException("disk failure"));
             assertThrows(SequenceException.class, () -> new PrinterService(() -> "Zebra", () -> new PrintService[]{p}, sender).printLabels(r));

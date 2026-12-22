@@ -14,7 +14,7 @@ class ApplicationTest {
     private final HttpClient client = HttpClient.newHttpClient();
     @BeforeEach void start() {
         printer = mock(PrinterService.class);
-        app = Main.createApp(printer).start("127.0.0.1", 0);
+        app = Main.createApp(printer, br.com.espacovista.storage.Database.inMemory()).start("127.0.0.1", 0);
     }
     @AfterEach void stop() { app.stop(); }
     private HttpRequest.Builder request(String path) {

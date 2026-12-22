@@ -1,7 +1,11 @@
 package br.com.espacovista.application;
 
 import br.com.espacovista.config.AppConfig;
+import br.com.espacovista.controller.CatalogController;
 import br.com.espacovista.controller.PrintController;
+import br.com.espacovista.storage.Database;
+import br.com.espacovista.storage.HistoryRepository;
+import br.com.espacovista.storage.ProductRepository;
 import io.javalin.Javalin;
 import io.javalin.http.staticfiles.Location;
 import org.slf4j.Logger;
@@ -40,13 +44,16 @@ public final class Main {
                 default: throw new IllegalArgumentException("Opção desconhecida.");
             }
         }
-        Javalin app = createApp(new PrinterService()).start("127.0.0.1", AppConfig.getServerPort());
-        Runtime.getRuntime().addShutdownHook(new Thread(app::stop));
+        Database database = Database.open(AppConfig.getDatabaseFilePath());
+        Javalin app = createApp(new PrinterService(new HistoryRepository(database)), database)
+                .start("127.0.0.1", AppConfig.getServerPort());
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> { app.stop(); database.close(); }));
         logger.info("Abra http://localhost:{}/web/index.html", app.port());
     }
 
-    public static Javalin createApp(LabelPrintingUseCase printer) {
+    public static Javalin createApp(LabelPrintingUseCase printer, Database database) {
         PrintController controller = new PrintController(printer);
+        CatalogController catalog = new CatalogController(new ProductRepository(database), new HistoryRepository(database));
         return Javalin.create(config -> {
             config.http.maxRequestSize = 16_384L;
             config.staticFiles.add(files -> {
@@ -55,10 +62,15 @@ public final class Main {
                 files.location = AppConfig.isDevelopment() ? Location.EXTERNAL : Location.CLASSPATH;
             });
         }).before(ctx -> {
-            if (!ctx.method().name().equals("POST")) return;
+            String method = ctx.method().name();
+            // Dados do cadastro e do histórico só para quem abriu o endereço local, nunca por outro nome de domínio.
+            if ((ctx.path().startsWith("/products") || ctx.path().startsWith("/history")) && !localHost(ctx.header("Host")))
+                throw new io.javalin.http.ForbiddenResponse("Origem não permitida.");
+            if (method.equals("GET") || method.equals("HEAD")) return;
             String origin = ctx.header("Origin");
             if (origin != null && !sameOrigin(origin, ctx.header("Host")))
                 throw new io.javalin.http.ForbiddenResponse("Origem não permitida.");
+            if (method.equals("DELETE")) return;
             String contentType = ctx.contentType();
             if (contentType == null || !contentType.split(";", 2)[0].trim().toLowerCase(Locale.ROOT).equals("application/json"))
                 throw new io.javalin.http.UnsupportedMediaTypeResponse("Use application/json.");
@@ -67,7 +79,16 @@ public final class Main {
           .post("/print-consumo-imediato", controller::handleImmediateConsumptionRequest)
           .post("/print-producao", controller::handleProductionRequest)
           .post("/preview/{mode}", controller::handlePreview)
+          .get("/products", catalog::listProducts)
+          .post("/products", catalog::createProduct)
+          .put("/products/{id}", catalog::updateProduct)
+          .delete("/products/{id}", catalog::deleteProduct)
+          .get("/history", catalog::searchHistory)
           .get("/", ctx -> ctx.redirect("/web/index.html"));
+    }
+
+    private static boolean localHost(String host) {
+        return host != null && host.matches("(localhost|127\\.0\\.0\\.1)(:[0-9]+)?");
     }
 
     private static boolean sameOrigin(String origin, String host) {

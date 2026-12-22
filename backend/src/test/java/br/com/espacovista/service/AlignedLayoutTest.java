@@ -36,7 +36,7 @@ class AlignedLayoutTest {
         for (PrintRequest.LabelType type : PrintRequest.LabelType.values()) {
             for (String mode : new String[] {"simple", "validity", "immediate", "production"}) {
                 String styled = LabelRenderer.render(strategy(mode, type).document(), style);
-                assertTrue(styled.contains("^LH0,0^LS0^LT0"), mode + " " + type + "\n" + styled);
+                assertTrue(styled.contains(type == PrintRequest.LabelType.STANDARD ? "^LH0,0^LS0^LT14" : "^LH0,0^LS0^LT0"), mode + " " + type + "\n" + styled);
                 for (String page : styled.split("(?=\\^XA)")) {
                     if (page.isBlank()) continue;
                     assertPage(mode, type, page);
@@ -82,7 +82,7 @@ class AlignedLayoutTest {
                 break;
             }
         }
-        if (pageWidth == 420 || pageWidth == 660) {
+        if (pageWidth == 420 || pageWidth == 664) {
             long columns = fields.stream().mapToInt(field -> field[0]).distinct().count();
             assertTrue(columns == 2, mode + " " + type + " colunas " + columns + "\n" + page);
         }

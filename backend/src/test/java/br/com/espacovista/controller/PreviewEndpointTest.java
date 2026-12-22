@@ -28,7 +28,7 @@ class PreviewEndpointTest {
     @BeforeEach
     void start() {
         printer = mock(LabelPrintingUseCase.class);
-        app = Main.createApp(printer).start("127.0.0.1", 0);
+        app = Main.createApp(printer, br.com.espacovista.storage.Database.inMemory()).start("127.0.0.1", 0);
     }
 
     @AfterEach

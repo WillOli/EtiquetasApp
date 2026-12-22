@@ -2,6 +2,7 @@ package br.com.espacovista.service.strategies;
 
 import br.com.espacovista.service.layout.LabelDocument;
 import br.com.espacovista.service.layout.LabelPage;
+import br.com.espacovista.service.LabelDateFormatter;
 import static br.com.espacovista.service.ZplSanitizer.sanitize;
 
 import br.com.espacovista.model.ValidadePrintRequest;
@@ -35,28 +36,19 @@ public class ValidadeLayoutStrategy implements ILabelStrategy {
                 ? new String[] {
                     "ETIQUETA DE VALIDADE",
                     "Produto: " + product,
-                    "Fabricacao: " + sanitize(formatData(request.getDataFabricacao())),
-                    "Data Abertura: " + sanitize(formatData(request.getDataAbertura())),
-                    "Validade (aberto): " + sanitize(formatData(request.getDataValidade()))
+                    "Fabricacao: " + sanitize(LabelDateFormatter.format(request.getDataFabricacao())),
+                    "Data Abertura: " + sanitize(LabelDateFormatter.format(request.getDataAbertura())),
+                    "Validade (aberto): " + sanitize(LabelDateFormatter.format(request.getDataValidade()))
                 }
                 : new String[] {
                     "ETIQUETA DE VALIDADE",
                     "Produto: " + product,
-                    (widthMm <= 30 ? "Fab.: " : "Fabricação: ") + sanitize(formatData(request.getDataFabricacao())),
-                    (widthMm <= 30 ? "Abert.: " : "Abertura: ") + sanitize(formatData(request.getDataAbertura())),
-                    (widthMm <= 30 ? "Val.: " : "Validade: ") + sanitize(formatData(request.getDataValidade()))
+                    (widthMm <= 30 ? "Fab.: " : "Fabricação: ") + sanitize(LabelDateFormatter.format(request.getDataFabricacao())),
+                    (widthMm <= 30 ? "Abert.: " : "Abertura: ") + sanitize(LabelDateFormatter.format(request.getDataAbertura())),
+                    (widthMm <= 30 ? "Val.: " : "Validade: ") + sanitize(LabelDateFormatter.format(request.getDataValidade()))
                 };
         int quantity = request.getQuantity() > 0 ? request.getQuantity() : 1;
         LabelPage page = LabelPage.single(pageWidth, pageHeight, lines);
         return new LabelDocument(java.util.Collections.nCopies(quantity, page));
-    }
-
-    private String formatData(String dateStr) {
-        if (dateStr == null || !dateStr.contains("-")) return dateStr != null ? dateStr : "";
-        String[] p = dateStr.split("-");
-        if (p.length == 3) {
-            return p[2] + "/" + p[1] + "/" + p[0];
-        }
-        return dateStr;
     }
 }

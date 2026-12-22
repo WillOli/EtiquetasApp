@@ -1,9 +1,4 @@
-const FIELD_IDS = [
-    'labelText', 'labelSetor', 'labelFabDate', 'labelValDate',
-    'productName', 'validityFabDate', 'validityOpenDate', 'validityExpirationDate',
-    'immediateProductName', 'immediateFabDate', 'immediateValDate',
-    'prod-product-name', 'prod-data-prep', 'prod-data-val', 'prod-hora-prep', 'prod-hora-desc'
-];
+import { DOUBLE_LABELS, MODES } from '../modes.js';
 
 const STORAGE_KEY = 'etiquetas-preview-style-v2';
 const LEGACY_STORAGE_KEY = 'etiquetas-preview-style-v1';
@@ -46,12 +41,9 @@ const PREVIEW_PATH = {
     PRODUCTION: 'producao',
 };
 
-const MODE_NAMES = {
-    SIMPLE: 'Etiqueta Simples',
-    VALIDITY: 'Etiqueta de Validade',
-    IMMEDIATE_CONSUMPTION: 'Consumo Imediato',
-    PRODUCTION: 'Etiqueta de Produção',
-};
+/** Abaixo de 10 pontos (1,25 mm) o texto da Zebra de 203 dpi fica difícil de ler. */
+const MIN_READABLE_DOTS = 10;
+const DOTS_PER_MM = 8;
 
 const DATE_PLACEHOLDER = 'DD/MM/AAAA';
 const TIME_PLACEHOLDER = '--:--';
@@ -80,8 +72,7 @@ function previewPayload(mode, labelType, style) {
         return {
             ...base,
             productName: currentValue('immediateProductName', 'Seu produto'),
-            // Vazio, a impressão usa a data de hoje; a prévia mostra o mesmo.
-            dataFabricacao: currentValue('immediateFabDate', ''),
+            dataFabricacao: currentValue('immediateFabDate', DATE_PLACEHOLDER),
             validade: currentValue('immediateValDate', DATE_PLACEHOLDER),
         };
     }
@@ -150,6 +141,14 @@ function drawPage(page, mode, previewLabels, cardAlignment) {
             value.className = 'label-preview-value';
             value.textContent = field.text;
             row.appendChild(value);
+            // A fonte da Zebra é condensada: sem isto a prévia mostraria cortado um texto que cabe.
+            if (page.topDots && page.fontFamily === '0') {
+                Object.assign(value.style, {
+                    flex: '0 0 125%',
+                    transform: 'scaleX(0.8)',
+                    transformOrigin: field.alignment,
+                });
+            }
             Object.assign(row.style, {
                 position: 'absolute',
                 left: percent(field.x - sticker.x, sticker.width),
@@ -177,6 +176,18 @@ function drawPage(page, mode, previewLabels, cardAlignment) {
     });
 }
 
+/** Avisa quando o nome do produto só cabe com letra pequena demais. */
+function updateReadabilityWarning(page, product) {
+    const warning = document.getElementById('previewWarning');
+    const name = product.replace(/\s+/g, ' ').toUpperCase();
+    const field = page.fields.find(({ text }) => text.toUpperCase().includes(name));
+    warning.hidden = !field || field.font >= MIN_READABLE_DOTS;
+    if (!warning.hidden) {
+        const millimeters = (field.font / DOTS_PER_MM).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+        warning.textContent = `Nome difícil de ler: a letra sairá com cerca de ${millimeters} mm. Abrevie o nome ou use uma etiqueta maior.`;
+    }
+}
+
 function showPreviewMessage(previewLabels, message) {
     const note = document.createElement('p');
     note.className = 'preview-error';
@@ -185,12 +196,12 @@ function showPreviewMessage(previewLabels, message) {
 }
 
 function getFormatLabel(mode, labelType) {
+    if (labelType === 'STANDARD') return 'Etiqueta dupla · 2 × 40 × 25 mm';
     if (labelType === 'SIXTY_TWO_MM' && mode !== 'PRODUCTION') return 'Etiqueta simples contínua · 80 × 25 mm';
     if (labelType === 'SINGLE_25X50') return 'Etiqueta simples horizontal · 50 × 25 mm';
     if (labelType === 'DOUBLE_25X25') return 'Etiqueta dupla · 2 × 25 × 25 mm';
     if (labelType === 'SINGLE_30X50') return 'Etiqueta retangular horizontal · 50 × 30 mm';
     if (mode === 'PRODUCTION') return 'Etiqueta contínua · 80 × 30 mm';
-    if (labelType === 'STANDARD') return 'Etiqueta dupla · 2 × 40 × 25 mm';
     if (mode === 'SIMPLE') return 'Etiqueta simples contínua · 80 × 25 mm';
     if (mode === 'VALIDITY' || mode === 'IMMEDIATE_CONSUMPTION') return 'Etiqueta contínua · 80 × 25 mm';
     return 'Etiqueta contínua';
@@ -282,7 +293,7 @@ export function initLabelPreview(getMode) {
     };
 
     const applyAlignmentToBothDoubleLabels = () => {
-        const isDoubleLabel = ['STANDARD', 'DOUBLE_25X25'].includes(labelTypeSelect?.value);
+        const isDoubleLabel = DOUBLE_LABELS.includes(labelTypeSelect?.value);
         if (!isDoubleLabel) {
             saveStyle();
             return;
@@ -321,7 +332,7 @@ export function initLabelPreview(getMode) {
             individualValues.forEach((output, index) => { if (output) output.textContent = `${style[individualOffsets[index]]} mm`; });
         }
         const isDouble25 = labelType === 'DOUBLE_25X25';
-        const isDoubleLabel = ['STANDARD', 'DOUBLE_25X25'].includes(labelType);
+        const isDoubleLabel = DOUBLE_LABELS.includes(labelType);
         const isValidityDoubleLabel = mode === 'VALIDITY' && isDouble25;
         if (doublePositionControls) doublePositionControls.hidden = !isDouble25;
         if (firstLabelAlignmentLabel) firstLabelAlignmentLabel.hidden = !isValidityDoubleLabel;
@@ -341,7 +352,7 @@ export function initLabelPreview(getMode) {
         offsetX.hidden = isDouble25;
         if (offsetYLabel) offsetYLabel.hidden = isDouble25;
         offsetY.hidden = isDouble25;
-        modeName.textContent = MODE_NAMES[mode] || 'Etiqueta';
+        modeName.textContent = MODES[mode].name;
         labelTypeName.textContent = getFormatLabel(mode, labelType);
         preview.dataset.mode = mode;
         preview.dataset.labelType = labelType;
@@ -359,11 +370,12 @@ export function initLabelPreview(getMode) {
         pendingPreview = setTimeout(async () => {
             previewRequest?.abort();
             previewRequest = new AbortController();
+            const payload = previewPayload(mode, labelType, style);
             try {
                 const response = await fetch(`/preview/${PREVIEW_PATH[mode] || PREVIEW_PATH.SIMPLE}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(previewPayload(mode, labelType, style)),
+                    body: JSON.stringify(payload),
                     signal: previewRequest.signal,
                 });
                 if (!response.ok) throw new Error(await response.text());
@@ -371,6 +383,7 @@ export function initLabelPreview(getMode) {
                 preview.style.aspectRatio = `${page.width} / ${page.height}`;
                 preview.dataset.format = page.stickers.length > 1 ? 'double' : 'continuous';
                 drawPage(page, mode, previewLabels, cardAlignment);
+                updateReadabilityWarning(page, payload.text ?? payload.productName);
             } catch (error) {
                 if (error.name === 'AbortError') return;
                 showPreviewMessage(previewLabels, `Prévia indisponível: ${error.message || 'servidor sem resposta.'}`);
@@ -397,11 +410,6 @@ export function initLabelPreview(getMode) {
         fontFamily.value = DEFAULT_STYLE.fontFamily;
         border.value = DEFAULT_STYLE.border;
         saveStyle();
-    });
-    FIELD_IDS.forEach(id => {
-        const field = document.getElementById(id);
-        field?.addEventListener('input', render);
-        field?.addEventListener('change', render);
     });
     labelTypeSelect?.addEventListener('change', render);
 

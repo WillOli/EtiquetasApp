@@ -9,26 +9,8 @@ import br.com.espacovista.service.strategies.*;
 public class PrinterStrategyFactory {
 
     /**
-     * Retorna a estratégia correta para uma requisição de etiqueta simples.
-     */
-    public static ILabelStrategy getStrategy(PrintRequest request) {
-        int requestedQuantity = request.getQuantity();
-
-        int physicalLabelCount =
-                request.getLabelType().isDoubleLabel()
-                        ? requestedQuantity * 2
-                        : requestedQuantity;
-
-        long proximoRegistro =
-                SequenceManager.getNextSequenceAndIncrement(
-                        physicalLabelCount
-                );
-        return getStrategy(request, proximoRegistro);
-    }
-
-    /**
      * Estratégia da etiqueta simples com um registro inicial já conhecido.
-     * Não consome a sequência: a prévia usa este caminho.
+     * A fábrica nunca consome a sequência: quem imprime reserva os registros antes.
      */
     public static ILabelStrategy getStrategy(PrintRequest request, long proximoRegistro) {
         int requestedQuantity = request.getQuantity();

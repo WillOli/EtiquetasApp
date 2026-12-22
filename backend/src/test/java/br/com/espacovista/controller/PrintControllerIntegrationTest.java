@@ -56,7 +56,7 @@ class PrintControllerIntegrationTest {
         payload.setText("TESTE-SIMPLES");
         payload.setSetor("CONFEITARIA");
         payload.setDataFabricacao("2026-09-18");
-        payload.setDataValidade("2026-09-18");
+        payload.setDataValidade("2099-09-18");
         payload.setQuantity(1);
         payload.setLabelType("STANDARD");
 
@@ -118,7 +118,7 @@ class PrintControllerIntegrationTest {
         );
 
         assertEquals(
-                "2026-09-18",
+                "2099-09-18",
                 captor.getValue().getDataValidade()
         );
     }
@@ -131,7 +131,7 @@ class PrintControllerIntegrationTest {
         payload.setProductName("Bolo de Teste");
         payload.setDataFabricacao("2025-08-04");
         payload.setDataAbertura("2025-08-05");
-        payload.setDataValidade("2025-08-10");
+        payload.setDataValidade("2099-08-10");
         payload.setQuantity(2);
         payload.setLabelType(PrintRequest.LabelType.SIXTY_TWO_MM);
         String requestJson = gson.toJson(payload);
@@ -159,7 +159,7 @@ class PrintControllerIntegrationTest {
         assertEquals("Bolo de Teste", capturedRequest.getProductName());
         assertEquals("2025-08-04", capturedRequest.getDataFabricacao());
         assertEquals("2025-08-05", capturedRequest.getDataAbertura());
-        assertEquals("2025-08-10", capturedRequest.getDataValidade());
+        assertEquals("2099-08-10", capturedRequest.getDataValidade());
         assertEquals(PrintRequest.LabelType.SIXTY_TWO_MM, capturedRequest.getLabelType());
     }
 }
