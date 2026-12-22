@@ -38,3 +38,6 @@ backend/dependency-reduced-pom.xml
 *.lock
 config/local.properties
 logs/
+
+# Ferramenta de build do CSS (tools/tailwind)
+node_modules/

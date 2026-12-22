@@ -273,15 +273,6 @@ footer {
     border-right: 1px dashed #64748B;
 }
 
-#previewPage[data-label-type="DOUBLE_25X25"] .preview-labels[data-format="double"] {
-    justify-content: flex-start;
-    gap: 2.38095%;
-}
-
-#previewPage[data-label-type="DOUBLE_25X25"] .label-preview {
-    flex: 0 0 47.61905%;
-}
-
 .label-preview[data-layout^="double-"] .label-preview-position {
     display: none;
 }
@@ -342,17 +333,17 @@ footer {
 .label-preview[data-alignment="center"] { text-align: center; }
 .label-preview[data-alignment="right"] { text-align: right; }
 
+.preview-error {
+    margin: auto;
+    padding: 0.5rem;
+    color: #B91C1C;
+    font-size: 0.8rem;
+    text-align: center;
+}
+
 .label-preview-content {
     width: 100%;
     min-width: 0;
-}
-
-.label-preview-heading {
-    font-size: calc(0.66rem * var(--preview-font-scale));
-    font-weight: 800;
-    line-height: 1.1;
-    overflow-wrap: anywhere;
-    word-break: normal;
 }
 
 .label-preview-fields {
@@ -476,4 +467,123 @@ footer {
     .label-preview {
         transition: none;
     }
+}
+
+/* ========== CADASTRO, HISTÓRICO E AVISOS ========== */
+.btn-small {
+    padding: 0.5rem 0.8rem;
+    font-size: 0.875rem;
+}
+
+.app-tools {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.shelf-life-hint {
+    min-height: 1.25rem;
+    margin-top: 0.5rem;
+    color: #475569;
+    font-size: 0.8rem;
+}
+
+.preview-warning {
+    padding: 0.6rem 0.75rem;
+    border: 1px solid #FCD34D;
+    border-radius: 0.5rem;
+    background: #FFFBEB;
+    color: #92400E;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.app-dialog,
+.alert-dialog {
+    margin: auto;
+    border: 0;
+    border-radius: 0.75rem;
+    color: var(--text-primary);
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.3);
+}
+
+.app-dialog::backdrop,
+.alert-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+
+.app-dialog {
+    width: min(42rem, calc(100vw - 2rem));
+    max-height: calc(100vh - 2rem);
+    padding: 1.25rem;
+}
+
+.app-dialog-wide { width: min(64rem, calc(100vw - 2rem)); }
+.app-dialog h2 { font-size: 1.2rem; font-weight: 700; }
+.app-dialog label { display: block; margin-bottom: 0.3rem; font-size: 0.85rem; font-weight: 600; }
+
+.app-dialog input,
+.app-dialog select {
+    width: 100%;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid #CBD5E1;
+    border-radius: 0.45rem;
+    background: white;
+}
+
+.dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.dialog-help { margin: 0.5rem 0 0.75rem; color: #64748B; font-size: 0.8rem; }
+.dialog-scroll { max-height: 50vh; overflow: auto; }
+
+.product-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 6rem auto;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.data-table { width: 100%; font-size: 0.85rem; }
+.data-table th { position: sticky; top: 0; background: var(--info-bg); text-align: left; }
+.data-table th, .data-table td { padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--info-border); }
+.data-table button { display: inline-flex; white-space: nowrap; }
+.data-table button + button { margin-left: 0.4rem; }
+.data-table input[type="number"] { width: 6rem; }
+.history-failed { color: #B91C1C; }
+
+.alert-dialog {
+    width: min(24rem, calc(100vw - 2rem));
+    padding: 1.5rem;
+    text-align: center;
+}
+
+.alert-dialog p { margin-bottom: 1rem; font-weight: 500; }
+.alert-dialog button { width: 100%; }
+
+.alert-icon {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    margin: 0 auto 1rem;
+    border-radius: 999px;
+    background: #16A34A;
+    color: white;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.alert-dialog[data-type="error"] .alert-icon { background: #DC2626; }
+
+@media (max-width: 480px) {
+    .data-table input[type="number"] { width: 4.25rem; }
+    .data-table input[type="text"] { min-width: 9rem; }
+    .product-form { grid-template-columns: minmax(0, 1fr) 4.5rem; }
+    .product-form button { grid-column: 1 / -1; }
 }

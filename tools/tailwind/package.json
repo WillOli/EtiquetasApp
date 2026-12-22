@@ -1,0 +1,11 @@
+{
+  "name": "etiquetas-tailwind",
+  "private": true,
+  "description": "Gera backend/src/main/resources/web/css/tailwind.css para a interface funcionar sem internet.",
+  "scripts": {
+    "build:css": "tailwindcss --config tailwind.config.js --input input.css --output ../../backend/src/main/resources/web/css/tailwind.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}

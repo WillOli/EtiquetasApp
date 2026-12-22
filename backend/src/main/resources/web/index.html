@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Aplicativo para impressão de etiquetas - Espaço Vista" />
     <title>Espaço Vista - Impressão de Etiquetas</title>
-    <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="/web/css/style.css" />
+    <!-- Tailwind gerado localmente (tools/tailwind): a interface funciona sem internet. -->
+    <link rel="stylesheet" href="/web/css/tailwind.css" />
     <link id="app-favicon" rel="icon" href="/web/img/Logo_V_Branco.png" type="image/png" />
 </head>
 <body class="bg-[var(--bg-primary)] min-h-screen flex flex-col font-sans">
@@ -16,6 +17,10 @@
 </header>
 
 <main class="w-full max-w-7xl mx-auto px-4 flex-grow flex flex-col my-4">
+    <nav class="app-tools" aria-label="Cadastro e consulta">
+        <button id="openProducts" type="button" class="btn-secondary btn-small">Produtos e prazos</button>
+        <button id="openHistory" type="button" class="btn-secondary btn-small">Histórico de impressões</button>
+    </nav>
     <div class="app-layout">
         <section class="bg-[var(--bg-content)] rounded-lg shadow-lg p-4 flex flex-col" aria-label="Área de impressão de etiquetas">
 
@@ -25,7 +30,7 @@
                 <div class="flex gap-2 flex-wrap">
                     <button id="btnModeSimple" class="btn-primary w-full sm:w-auto">Etiqueta Simples</button>
                     <button id="btnModeValidity" class="btn-secondary w-full sm:w-auto">Etiqueta de Validade</button>
-                    <button id="btnModeImmediate" class="btn-accent w-full sm:w-auto">Consumo Imediato</button>
+                    <button id="btnModeImmediate" class="btn-secondary w-full sm:w-auto">Consumo Imediato</button>
                     <button id="btnModeProduction" class="btn-secondary w-full sm:w-auto">Etiqueta de Produção</button>
                 </div>
             </div>
@@ -57,6 +62,7 @@
                                 value="CONFEITARIA"
                                 class="w-full border border-gray-300 rounded-md shadow-sm text-sm sm:text-base p-2 focus:ring-2 focus:ring-[var(--btn-primary)] focus:border-transparent"
                                 placeholder="Ex: Confeitaria, Cozinha Fria"
+                                maxlength="40"
                         >
                     </div>
 
@@ -168,9 +174,10 @@
 
             <!-- 4. ETIQUETA DE PRODUÇÃO -->
             <div id="producao-section" class="hidden flex flex-col gap-4">
-                <div class="input-group">
+                <div class="relative">
                     <label for="prod-product-name" class="block text-sm font-medium text-[var(--text-primary)] mb-1">Nome do Produto</label>
-                    <input type="text" id="prod-product-name" class="w-full border border-gray-300 rounded-md shadow-sm text-sm sm:text-base p-2 focus:ring-2 focus:ring-[var(--btn-primary)] focus:border-transparent" placeholder="Ex: Frango Picado Temperado" maxlength="80">
+                    <input type="text" id="prod-product-name" class="w-full border border-gray-300 rounded-md shadow-sm text-sm sm:text-base p-2 focus:ring-2 focus:ring-[var(--btn-primary)] focus:border-transparent" placeholder="Ex: Frango Picado Temperado" autocomplete="off" maxlength="80">
+                    <ul id="productionProductSuggestions" class="absolute z-20 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-48 overflow-y-auto hidden"></ul>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -195,6 +202,8 @@
                     </div>
                 </div>
             </div>
+
+            <p id="shelfLifeHint" class="shelf-life-hint" aria-live="polite"></p>
 
             <hr class="my-4">
 
@@ -226,7 +235,7 @@
         <aside class="preview-panel bg-[var(--bg-content)] rounded-lg shadow-lg p-4 flex flex-col gap-4" aria-labelledby="previewPanelTitle">
             <div class="flex items-start justify-between gap-3">
                 <div>
-                    <p class="preview-eyebrow">AMBIENTE DE TESTE</p>
+                    <p class="preview-eyebrow">VALE PARA A IMPRESSÃO</p>
                     <h2 id="previewPanelTitle" class="text-lg font-bold text-[var(--text-primary)]">Laboratório de estilo</h2>
                 </div>
                 <span class="preview-status">Prévia</span>
@@ -239,7 +248,7 @@
                 <select id="labelType" aria-describedby="labelTypeHelp">
                     <option value="SIXTY_TWO_MM" selected>Simples contínua · 80 × 25 mm</option>
                     <option value="SINGLE_25X50">Simples horizontal · 50 × 25 mm</option>
-                    <option value="DOUBLE_25X25">Dupla · 2 × 25 × 25 mm</option>
+                    <option value="STANDARD">Dupla · 2 × 40 × 25 mm</option>
                     <option value="SINGLE_30X50">Simples horizontal · 50 × 30 mm</option>
                 </select>
                 <small id="labelTypeHelp" class="text-xs text-slate-500">As opções abaixo ficam salvas para este módulo e formato.</small>
@@ -255,6 +264,8 @@
                     <div id="previewLabels" class="preview-labels"></div>
                 </div>
             </div>
+
+            <p id="previewWarning" class="preview-warning" role="status" hidden></p>
 
             <div class="preview-controls">
                 <label for="previewFontScale">Tamanho do texto <output id="previewFontScaleValue">100%</output></label>
@@ -331,6 +342,55 @@
 <footer class="w-full bg-[var(--bg-header)] text-[var(--text-header)] py-3 text-center">
     <p>&copy; 2026 Espaço Vista. Todos os direitos reservados.</p>
 </footer>
+
+<dialog id="productsDialog" class="app-dialog" aria-labelledby="productsTitle">
+    <div class="dialog-header">
+        <h2 id="productsTitle">Produtos e prazos</h2>
+        <button type="button" class="btn-secondary btn-small" data-close>Fechar</button>
+    </div>
+    <label for="productsModule">Tipo de etiqueta</label>
+    <select id="productsModule">
+        <option value="SIMPLE">Etiqueta Simples</option>
+        <option value="VALIDITY">Etiqueta de Validade</option>
+        <option value="IMMEDIATE_CONSUMPTION">Consumo Imediato</option>
+        <option value="PRODUCTION">Etiqueta de Produção</option>
+    </select>
+    <p id="productsHelp" class="dialog-help"></p>
+    <form id="productForm" class="product-form">
+        <input id="newProductName" type="text" maxlength="80" required placeholder="Novo produto" aria-label="Nome do novo produto">
+        <input id="newProductDays" type="number" min="0" max="3650" step="1" placeholder="dias" aria-label="Prazo em dias do novo produto">
+        <button type="submit" class="btn-primary btn-small">Adicionar</button>
+    </form>
+    <div class="dialog-scroll">
+        <table class="data-table">
+            <thead><tr><th>Produto</th><th>Prazo (dias)</th><th>Ações</th></tr></thead>
+            <tbody id="productsRows"></tbody>
+        </table>
+    </div>
+</dialog>
+
+<dialog id="historyDialog" class="app-dialog app-dialog-wide" aria-labelledby="historyTitle">
+    <div class="dialog-header">
+        <h2 id="historyTitle">Histórico de impressões</h2>
+        <button type="button" class="btn-secondary btn-small" data-close>Fechar</button>
+    </div>
+    <label for="historySearch">Buscar por produto ou número do registro</label>
+    <input id="historySearch" type="search" placeholder="Ex: Brownie ou 00123" autocomplete="off">
+    <p class="dialog-help">Mostra os 100 pedidos mais recentes. "Enviado à fila" não confirma a saída física.</p>
+    <div class="dialog-scroll">
+        <table class="data-table">
+            <thead><tr><th>Quando</th><th>Produto</th><th>Tipo</th><th>Qtd.</th><th>Registros</th><th>Situação</th><th>Ação</th></tr></thead>
+            <tbody id="historyRows"></tbody>
+        </table>
+        <p id="historyEmpty" class="dialog-help" hidden>Nenhuma impressão encontrada.</p>
+    </div>
+</dialog>
+
+<dialog id="alertDialog" class="alert-dialog" aria-labelledby="alertMessage">
+    <div id="alertIcon" class="alert-icon" aria-hidden="true"></div>
+    <p id="alertMessage"></p>
+    <button type="button" class="btn-primary btn-small" data-close>OK</button>
+</dialog>
 
 <script type="module" src="/web/script/main.js"></script>
 

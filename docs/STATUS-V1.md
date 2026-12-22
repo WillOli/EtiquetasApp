@@ -49,13 +49,43 @@ O responsável pediu a execução do backlog e depois delimitou: **concluir a pa
 ## Limites conhecidos
 
 - Limites de caracteres evitam pedidos excessivos; a legibilidade de nomes longos depende da dimensão física e da homologação do layout. Não foram redesenhadas coordenadas já aprovadas.
-- A folha de estilos utilitária ainda usa o CDN Tailwind. Uso totalmente offline exige empacotar esses estilos em trabalho separado.
+- ~~A folha de estilos utilitária ainda usa o CDN Tailwind.~~ Resolvido em 15/12/2026: CSS gerado localmente (veja abaixo).
 - A garantia de sequência pressupõe armazenamento local confiável e uso do mesmo arquivo. Pastas de rede/sincronização, exclusão manual de locks durante execução e perda de energia precisam de procedimentos operacionais; não se promete tolerância absoluta a perda de disco.
 - Os testes do comando CUPS usam scripts simulados em macOS/Linux e são específicos dessas plataformas; a validação do driver Windows continua com o responsável pela máquina.
 
 ## V1.1
 
 Migração de diretórios/packages, divisão do JavaScript em módulos, Factory pura/Application Service, renomeação de enums, cobertura/CI, histórico persistente e banco de dados permanecem fora da V1 conforme o backlog original. Concluir a V1 não significa antecipar funcionalidades da V1.1.
+
+Situação em 15/12/2026: migração de diretórios/packages e CI concluídas (seção seguinte). Seguem pendentes: Factory pura/Application Service, renomeação de enums, cobertura medida, histórico persistente e banco de dados.
+
+## Atualização de 15/12/2026 — branch `feature/label-style-playground`
+
+| Item | Situação | Evidência |
+| --- | --- | --- |
+| Grade única de layout | Concluído | `LabelGrid`: margem de 3 mm e faixas iguais em todos os módulos e formatos; `AlignedLayoutTest` confere margens, limites e sobreposição. |
+| Renderizador único | Concluído | Strategies descrevem o conteúdo (`LabelDocument`); `LabelRenderer` aplica grade e laboratório e gera o ZPL. O pós-processamento por regex (`ZplStyleApplicator`) foi removido. ZPL idêntico byte a byte ao anterior em 1.600 combinações. |
+| Retrato do ZPL | Concluído | `ZplSnapshotTest` + `src/test/resources/zpl-snapshot.txt.gz` travam as coordenadas homologadas. |
+| Prévia = impressão | Concluído | `POST /preview/{modo}` devolve as posições do `LabelRenderer`; o JS só desenha. Sem impressão e sem consumo de sequência (`PreviewEndpointTest`). |
+| Interface offline | Concluído | Tailwind gerado em `tools/tailwind`, servido pelo JAR; `OfflineInterfaceTest` impede recursos externos. |
+| Estrutura Maven | Concluído | `src/main/java` e `src/test/java`, packages `br.com.espacovista.*`, Main-Class atualizada; JAR iniciado fora da pasta de fontes. |
+| CI | Concluído | GitHub Actions: `mvn clean verify` (JDK 21) e conferência do CSS gerado. |
+| Validação física | **Responsável** | A grade única mudou posições em relação ao layout homologado em 02/10/2026. Imprimir uma amostra de cada módulo em cada formato antes do merge em `main`. |
+
+`mvn clean test` em 15/12/2026, JDK 21: **278 testes, 0 falhas, 0 erros**.
+
+## Atualização de 22/12/2026 — branch `feature/melhorias-v1.1`
+
+| Item | Situação |
+| --- | --- |
+| Datas da tela | Usam o fuso do computador (antes, a partir das 21h, vinha o dia seguinte); são limpas ao trocar de módulo e atualizadas na virada do dia. |
+| Validade | Não vem mais preenchida com hoje. Tela e API recusam validade já vencida; vencer hoje é permitido. |
+| Produtos e prazos | Cadastro em SQLite, com cálculo automático da validade e sugestões também na Produção. |
+| Histórico | Produto, datas, quantidade e faixa de registros de cada pedido, com busca e reaproveitamento. |
+| Nome longo | A prévia avisa quando a letra do produto fica menor que 1,25 mm. |
+| Código | Factory pura (a reserva da sequência fica no `PrinterService`), validador enxuto, JavaScript em módulos com testes, arquivos sem uso removidos. |
+| Etiqueta dupla | A tela usa `STANDARD` (2 × 40 × 25 mm, 3 mm entre as etiquetas) nos quatro módulos, medidas tiradas das amostras impressas. Produto em destaque, letras maiores e correção vertical de 1,75 mm (`^LT14`, em `Pair40`). `DOUBLE_25X25` continua aceito pela API, sem mudança, mas saiu da tela. Impressão aprovada pelo responsável em 22/12/2026. |
+| Demais formatos | Sem mudança: o retrato do ZPL é idêntico. A validação física pendente continua sendo a de 15/12/2026. |
 
 ## Verificação final desta entrega
 
