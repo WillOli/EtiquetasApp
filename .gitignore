@@ -41,3 +41,6 @@ logs/
 
 # Ferramenta de build do CSS (tools/tailwind)
 node_modules/
+
+# Pacote de instalacao gerado pelo mvn package
+dist/

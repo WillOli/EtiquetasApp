@@ -1,0 +1,20 @@
+ETIQUETAS ESPACO VISTA - INSTALACAO
+
+1. Instale o Java 21 (marque "adicionar ao PATH") e a Zebra com o driver ZDesigner.
+2. Copie esta pasta inteira para C:\ServidorImpressora (ou outra pasta sem parenteses no nome).
+3. Se este PC substitui outro: copie de la o log_impressoes.txt e o etiquetas.db
+   para esta pasta, com o sistema antigo fechado. Sem isso, os numeros de REG. se repetem.
+4. Clique duas vezes em INSTALAR.bat (com o usuario que usa o PC no dia a dia).
+5. A Zebra e encontrada sozinha pelo driver (ZDesigner). A impressora padrao
+   do Windows (cupons do iFood) nao e usada nem alterada. Se houver mais de uma
+   Zebra, clique em "Impressora" na pagina e escolha.
+6. Imprima uma etiqueta de cada tipo para conferir.
+
+Dia a dia
+- O sistema abre sozinho ao entrar no Windows (janela minimizada "Etiquetas Espaco Vista").
+- O atalho "Etiquetas" na area de trabalho abre a pagina.
+- Nao feche a janela do sistema; pode deixar minimizada.
+
+Atualizar
+- Feche a janela do sistema, troque SOMENTE o aplicacao.jar e abra de novo.
+- Nunca troque log_impressoes.txt, etiquetas.db nem impressora.txt.

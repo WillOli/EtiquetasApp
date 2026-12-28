@@ -4,7 +4,7 @@
 
 1. Instale Java 17 ou superior; o desenvolvimento foi testado com JDK 21.
 2. Faça sua build e coloque o JAR em uma pasta de aplicação. Dados e backups devem ficar em diretório separado, preservado nas atualizações.
-3. Configure `printer.name` com a saída de `java -jar app.jar --list-printers` na própria máquina. A fila padrão não é utilizada.
+3. Escolha a Zebra no botão **Impressora** da página (fica salvo em `impressora.txt`). A impressora padrão do sistema não é utilizada nem alterada.
 4. Configure `sequence.file` para o arquivo já usado na operação. O padrão continua sendo a pasta `EspacoVista/EtiquetasApp/data` do usuário; não há migração automática.
 5. Dê ao usuário normal da operação leitura/escrita na pasta da sequência.
 6. Inicie com `-Detiquetas.config.file=...` antes de `-jar` e abra `http://localhost:PORTA/web/index.html`.
