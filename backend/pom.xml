@@ -137,6 +137,36 @@
                     </execution>
                 </executions>
             </plugin>
+            <plugin>
+                <!-- Depois do shade (mesma fase, ordem do POM): monta ../dist/EtiquetasApp pronta para copiar ao PC novo. -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <id>pacote-instalacao</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <property name="dist" location="${project.basedir}/../dist"/>
+                                <delete dir="${dist}/EtiquetasApp" quiet="true"/>
+                                <delete file="${dist}/EtiquetasApp.zip" quiet="true"/>
+                                <copy file="${project.build.directory}/${project.build.finalName}.jar"
+                                      tofile="${dist}/EtiquetasApp/aplicacao.jar"/>
+                                <copy todir="${dist}/EtiquetasApp">
+                                    <fileset dir="${project.basedir}/../windows" includes="*.bat,*.txt"/>
+                                </copy>
+                                <fixcrlf srcdir="${dist}/EtiquetasApp" includes="*.bat,*.txt" eol="crlf"/>
+                                <zip destfile="${dist}/EtiquetasApp.zip" basedir="${dist}" includes="EtiquetasApp/**"/>
+                                <echo message="Pacote pronto: ${dist}/EtiquetasApp (e EtiquetasApp.zip)"/>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
 </project>

@@ -86,7 +86,7 @@ public class PrintController {
             ctx.status(503).result(e.getMessage());
         } catch (SequenceException e) {
             logger.error("Falha na sequência em {}.", ctx.path(), e);
-            ctx.status(503).result("Impressão bloqueada: não foi possível garantir o registro. Consulte o responsável pela sequência.");
+            ctx.status(503).result("Impressão bloqueada: " + e.getMessage());
         } catch (Exception e) {
             logger.error("Erro interno em {}.", ctx.path(), e);
             ctx.status(500).result("Ocorreu um erro inesperado no servidor.");

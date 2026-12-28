@@ -41,62 +41,53 @@ Requer JDK 17 ou mais novo; testado com 21 e 26.
 - **No IntelliJ:** painel **Maven → Lifecycle → package** e espere `BUILD SUCCESS`.
 - **No terminal:** `cd backend` e `mvn clean package`.
 
-O arquivo é `backend/target/espaco-vista-printer-1.0.0.jar`. Não use o que começa com `original-`: ele não abre sozinho. Copie o JAR para outra pasta, porque `clean` apaga a `target`.
+O `package` já monta o pacote de instalação, fora da `target` (o `clean` não apaga):
+
+- `dist/EtiquetasApp/`: `aplicacao.jar`, `INICIAR.bat`, `INSTALAR.bat`, `DESINSTALAR.bat` e `LEIA-ME.txt`. É só copiar a pasta para o PC novo.
+- `dist/EtiquetasApp.zip`: a mesma pasta compactada.
+
+A pasta `dist` é refeita a cada `package` e não vai para o Git. O JAR original continua em `backend/target/espaco-vista-printer-1.0.0.jar`; não use o que começa com `original-`.
 
 Durante os testes aparecem linhas `ERROR` de falhas simuladas; o que vale é o resultado final.
 
 ## Instalar no Windows
 
-1. Instale o Java 21 e crie uma pasta, por exemplo `C:\ServidorImpressora`.
-2. Copie o JAR para ela com o nome `aplicacao.jar`.
-3. Descubra o nome exato da impressora. Se a linha tiver `|`, use só o que vem antes:
+Sem serviço e sem `nssm`: o sistema abre sozinho quando o usuário entra no Windows, numa janela minimizada. Os scripts estão na pasta `windows/`.
 
-   ```bat
-   java -jar aplicacao.jar --list-printers
-   ```
+1. Instale o **Java 21** (marque a opção de adicionar ao PATH) e a Zebra com o driver ZDesigner.
+2. Copie a pasta `dist/EtiquetasApp` (ou descompacte o `EtiquetasApp.zip`) para `C:\ServidorImpressora`.
+3. Se este computador substitui outro, copie também o `log_impressoes.txt` e o `etiquetas.db` do antigo, com o sistema de lá fechado.
+4. Dê dois cliques em `INSTALAR.bat`, com o usuário que usa o computador no dia a dia. Ele:
+   - cria a contagem de registros, só se ela não existir, perguntando o próximo `REG.`;
+   - coloca o atalho no início automático do Windows e o atalho **Etiquetas** na área de trabalho;
+   - abre o sistema e a página.
+5. A Zebra é encontrada sozinha pelo driver (nome com `ZDesigner`, `Zebra` ou `ZPL`). Se houver mais de uma, ou nenhuma, clique em **Impressora** e escolha; a escolha fica salva em `impressora.txt`.
+6. Imprima uma etiqueta de cada tipo.
 
-4. Crie o `INICIAR.bat`, ajustando os caminhos e o nome da impressora:
+**A impressora padrão do Windows não muda.** O sistema envia direto para a impressora escolhida na tela e nunca usa nem altera a padrão; a de cupons do iFood continua como está. Na lista, a padrão aparece marcada como *Padrão do Windows (cupons)*, e escolhê-la pede confirmação.
 
-   ```bat
-   @echo off
-   cd /d "C:\ServidorImpressora"
+No dia a dia:
 
-   set "JAVA_EXE=C:\Program Files\Java\jdk-21.0.10\bin\java.exe"
-   set "IMPRESSORA=NOME EXATO DA ZEBRA"
-   set "PORTA=8080"
+- O atalho **Etiquetas** abre a página e, se o sistema estiver fechado, inicia antes.
+- A janela *Etiquetas Espaco Vista* precisa ficar aberta; pode ficar minimizada. Fechar a janela encerra o sistema.
+- Se o Java parar por erro, o `INICIAR.bat` reinicia sozinho em 15 segundos.
+- A porta é `8080`. Para trocar, altere `PORTA` no `INICIAR.bat`.
+- `DESINSTALAR.bat` remove só os atalhos; não apaga contagem, banco nem JAR.
 
-   if not exist "%JAVA_EXE%" (
-       echo ERRO: O Java nao foi encontrado no caminho especificado.
-       pause
-       exit /b 1
-   )
-
-   "%JAVA_EXE%" -Detiquetas.server.port=%PORTA% -Detiquetas.printer.name="%IMPRESSORA%" -Detiquetas.sequence.file="C:/ServidorImpressora/log_impressoes.txt" -jar aplicacao.jar
-
-   echo O sistema foi encerrado. Se houve erro, ele aparece acima.
-   timeout /t 60
-   ```
-
-5. **Somente em instalação nova**, crie a contagem de registros. Se já houve impressões, use um número maior que o último `REG.` impresso:
-
-   ```bat
-   java -Detiquetas.sequence.file="C:/ServidorImpressora/log_impressoes.txt" -jar aplicacao.jar --initialize-sequence 1
-   ```
-
-6. Abra o `INICIAR.bat`, acesse `http://localhost:8080/web/index.html` e imprima uma etiqueta de cada tipo.
-
-Para iniciar com o Windows, registre o `INICIAR.bat` como serviço, por exemplo com o `nssm`. O usuário do serviço precisa enxergar a impressora e gravar na pasta. Use o serviço **ou** a janela do `.bat`, nunca os dois juntos.
+Para saber os nomes das impressoras sem abrir a página: `java -jar aplicacao.jar --list-printers`.
 
 ## Atualizar uma instalação
 
-1. Pare o serviço e feche a janela do sistema.
+1. Feche a janela *Etiquetas Espaco Vista*.
 2. Copie a pasta inteira para um backup.
 3. Substitua **somente** o `aplicacao.jar`, mantendo o nome.
 4. Inicie de novo, abra a página e aperte **Ctrl+F5**.
 
-Não substitua o `INICIAR.bat`, a contagem (`log_impressoes.txt` ou `sequence.txt`) nem o `etiquetas.db`. Para voltar atrás, restaure o JAR antigo e **mantenha a contagem atual**: uma contagem antiga repete registros.
+Não substitua a contagem (`log_impressoes.txt` ou `sequence.txt`), o `etiquetas.db` nem o `impressora.txt`. Para voltar atrás, restaure o JAR antigo e **mantenha a contagem atual**: uma contagem antiga repete registros.
 
 Ao atualizar uma versão anterior a 02/10/2026, troque também o `.bat`: aquelas versões usavam a impressora padrão do Windows e ignoravam opções como `--port`, que hoje impedem o início. O `log_impressoes.txt` delas continua válido como contagem.
+
+**Saindo do `nssm`:** pare e remova o serviço (`nssm stop NOME` e `nssm remove NOME confirm`), troque o `.bat` antigo pelos da pasta `windows/` e rode o `INSTALAR.bat`. A contagem e o banco da pasta continuam valendo. Instalações antigas que passavam `-Detiquetas.printer.name` continuam funcionando até alguém escolher outra impressora na tela.
 
 ## Problemas comuns
 
@@ -104,8 +95,10 @@ Ao atualizar uma versão anterior a 02/10/2026, troque também o `.bat`: aquelas
 | --- | --- |
 | A janela fecha com `Opção desconhecida` | Retire `--port` do comando e use `-Detiquetas.server.port` antes do `-jar` |
 | `UnsupportedClassVersionError` | O Java é mais antigo que o 17 |
-| `Port already in use` | O sistema já está aberto, em geral pelo serviço |
-| `A impressora configurada não foi encontrada` | Compare o nome configurado com o de `--list-printers`; precisa ser idêntico |
+| `Port already in use` | O sistema já está aberto, em outra janela ou por um serviço `nssm` antigo |
+| `A impressora escolhida (...) não foi encontrada` | Confira se a Zebra está ligada e instalada; clique em **Impressora** e escolha de novo |
+| A tela abre pedindo para escolher a impressora | Nenhuma foi escolhida ainda, ou a escolhida sumiu do Windows. Escolha a Zebra |
+| `Java nao encontrado` | Instale o Java 21 com a opção de PATH, ou defina `JAVA_HOME` |
 | Etiqueta Simples não imprime por causa da sequência | O arquivo de contagem não existe ou não pode ser gravado. Não recomece em 1; veja [recuperação](docs/OPERACAO.md#perda-ou-corrupção-da-sequência) |
 | Não abre em outro computador da rede | É esperado: o servidor atende somente no próprio computador (`127.0.0.1`) |
 
@@ -117,7 +110,8 @@ Prioridade: propriedade JVM > variável de ambiente > arquivo externo > configur
 | --- | --- | --- | --- |
 | Arquivo externo | `etiquetas.config.file` | `ETIQUETAS_CONFIG_FILE` | nenhum |
 | Porta | `etiquetas.server.port` | `ETIQUETAS_SERVER_PORT` | `8081` |
-| Impressora | `etiquetas.printer.name` | `ETIQUETAS_PRINTER_NAME` | fila da Zebra no Mac de desenvolvimento |
+| Impressora inicial | `etiquetas.printer.name` | `ETIQUETAS_PRINTER_NAME` | fila da Zebra no Mac de desenvolvimento |
+| Impressora escolhida na tela | `etiquetas.printer.file` | `ETIQUETAS_PRINTER_FILE` | `impressora.txt` ao lado da sequência |
 | Sequência | `etiquetas.sequence.file` | `ETIQUETAS_SEQUENCE_FILE` | `EspacoVista/EtiquetasApp/data/sequence.txt` na pasta do usuário |
 | Produtos e histórico | `etiquetas.database.file` | `ETIQUETAS_DATABASE_FILE` | `etiquetas.db` ao lado da sequência |
 | Modo | `etiquetas.mode` | `ETIQUETAS_MODE` | `production` |
@@ -125,7 +119,7 @@ Prioridade: propriedade JVM > variável de ambiente > arquivo externo > configur
 
 Em vez das propriedades, pode-se copiar `config/application.example.properties` para um arquivo próprio e indicá-lo em `etiquetas.config.file`.
 
-Não há uso automático da impressora padrão. No macOS o envio é feito pelo CUPS; nos demais sistemas, pelo Java Print Service. Mensagem de sucesso significa que a fila aceitou o pedido, não que a etiqueta saiu. `ETIQUETAS_LOG_LEVEL=DEBUG` mostra o ZPL no log.
+Ordem da impressora: a escolhida na tela (`impressora.txt`); `printer.name`, se existir no sistema; a única impressora com driver da Zebra (`ZDesigner`, `Zebra` ou `ZPL` no nome). Não há uso automático da impressora padrão, e o sistema nunca a altera. No macOS o envio é feito pelo CUPS; nos demais sistemas, pelo Java Print Service. Mensagem de sucesso significa que a fila aceitou o pedido, não que a etiqueta saiu. `ETIQUETAS_LOG_LEVEL=DEBUG` mostra o ZPL no log.
 
 Backup, recuperação da sequência e operação: [docs/OPERACAO.md](docs/OPERACAO.md).
 
@@ -149,7 +143,7 @@ Sem Maven no PATH, use o do IntelliJ: `IntelliJ IDEA.app/Contents/plugins/maven-
 | Caminho | Conteúdo |
 | --- | --- |
 | `backend/src/main/java/br/com/espacovista/application` | `Main`: servidor e comandos (`--list-printers`, `--initialize-sequence`, `--backup-sequence`) |
-| `.../controller` | `PrintController` (impressão e prévia) e `CatalogController` (produtos e histórico) |
+| `.../controller` | `PrintController` (impressão e prévia), `CatalogController` (produtos e histórico) e `PrinterController` (escolha da impressora) |
 | `.../validation` | Regras dos pedidos |
 | `.../service` | Impressora, CUPS, sequência de registros e prévia |
 | `.../service/strategies` | Uma strategy por tipo de etiqueta; descreve **o que** imprimir |
@@ -158,6 +152,7 @@ Sem Maven no PATH, use o do IntelliJ: `IntelliJ IDEA.app/Contents/plugins/maven-
 | `backend/src/main/resources/web` | Interface: HTML, CSS e módulos JavaScript |
 | `backend/src/test` | Testes e o retrato do ZPL |
 | `tools/tailwind`, `tools/frontend-tests` | Geração do CSS e testes da tela |
+| `windows` | `INICIAR.bat`, `INSTALAR.bat` e `DESINSTALAR.bat` da instalação sem serviço |
 
 ### Retrato do ZPL
 
@@ -196,6 +191,8 @@ O GitHub Actions roda em push para `main`, `release/**` e `feature/**` e em pull
 | `POST /preview/{simples\|validade\|consumo-imediato\|producao\|livre}` | Prévia: posições em pontos, sem imprimir nem reservar registro |
 | `GET` e `POST /products`, `PUT` e `DELETE /products/{id}` | Produtos e prazos |
 | `GET /history` | Histórico |
+| `GET /printers` | Impressoras do sistema, com a escolhida (`selected`) e a padrão (`systemDefault`) |
+| `PUT /printer` | Escolhe a impressora das etiquetas: `{"name": "nome exato da lista"}` |
 
 - Os campos de cada pedido estão em [INTEGRATION-GRANULARFOOD](docs/INTEGRATION-GRANULARFOOD.md).
 - `application/json`, corpo de até 16 KiB, somente da mesma origem.

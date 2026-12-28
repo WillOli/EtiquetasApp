@@ -65,6 +65,13 @@ public final class AppConfig {
                 .toAbsolutePath().normalize();
     }
 
+    /** Impressora escolhida na tela; por padrão fica ao lado do arquivo da sequência. */
+    public static Path getPrinterFilePath() {
+        String configured = value("printer.file", "ETIQUETAS_PRINTER_FILE", "");
+        return (configured.isBlank() ? getSequenceFilePath().resolveSibling("impressora.txt") : Path.of(configured))
+                .toAbsolutePath().normalize();
+    }
+
     /** Banco de produtos e histórico; por padrão fica ao lado do arquivo da sequência. */
     public static Path getDatabaseFilePath() {
         String configured = value("database.file", "ETIQUETAS_DATABASE_FILE", "");

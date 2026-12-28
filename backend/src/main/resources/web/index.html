@@ -20,6 +20,7 @@
     <nav class="app-tools" aria-label="Cadastro e consulta">
         <button id="openProducts" type="button" class="btn-secondary btn-small">Produtos e prazos</button>
         <button id="openHistory" type="button" class="btn-secondary btn-small">Histórico de impressões</button>
+        <button id="openPrinters" type="button" class="btn-secondary btn-small">Impressora: <span id="printerCurrent">...</span></button>
     </nav>
     <div id="appLayout" class="app-layout">
         <section class="bg-[var(--bg-content)] rounded-lg shadow-lg p-4 flex flex-col" aria-label="Área de impressão de etiquetas">
@@ -477,6 +478,22 @@
             <tbody id="historyRows"></tbody>
         </table>
         <p id="historyEmpty" class="dialog-help" hidden>Nenhuma impressão encontrada.</p>
+    </div>
+</dialog>
+
+<dialog id="printersDialog" class="app-dialog" aria-labelledby="printersTitle">
+    <div class="dialog-header">
+        <h2 id="printersTitle">Impressora das etiquetas</h2>
+        <button type="button" class="btn-secondary btn-small" data-close>Fechar</button>
+    </div>
+    <p class="dialog-help">Escolha a Zebra (ZPL). A impressora padrão do Windows não é alterada e continua imprimindo os cupons do iFood e dos outros programas.</p>
+    <p id="printersNotice" class="printer-notice" hidden></p>
+    <div class="dialog-scroll">
+        <ul id="printersList" class="printer-list"></ul>
+        <p id="printersEmpty" class="dialog-help" hidden>Nenhuma impressora encontrada. Confira se a Zebra está instalada no Windows.</p>
+    </div>
+    <div class="printer-actions">
+        <button id="printersRefresh" type="button" class="btn-secondary btn-small">Atualizar lista</button>
     </div>
 </dialog>
 

@@ -9,6 +9,7 @@ import { initFreeLabel } from './freeLabel.js';
 import { applyShelfLife, fillForm, initForm, readValues, refreshDay, resetForm } from './form.js';
 import { initHistoryDialog } from './historyDialog.js';
 import { DOUBLE_LABELS, findError, findQuantityError, FREE, MODES, valuesFromRequest } from './modes.js';
+import { initPrintersDialog } from './printersDialog.js';
 import { initProductsDialog } from './productsDialog.js';
 import { getLabelPrintStyle, initLabelPreview } from './utils/labelPreview.js';
 
@@ -126,6 +127,7 @@ initFavicon();
 initForm(() => mode, () => refreshPreview());
 initProductsDialog(() => mode, productsChanged);
 initHistoryDialog(reuse);
+initPrintersDialog();
 const refreshStyle = initLabelPreview(() => mode);
 freeLabel = initFreeLabel(() => mode === 'FREE');
 refreshPreview = () => (mode === 'FREE' ? freeLabel.refresh() : refreshStyle());
