@@ -66,18 +66,27 @@ public final class SequenceManager {
             Path lockPath = path.resolveSibling(path.getFileName() + ".lock");
             try (FileChannel channel = FileChannel.open(lockPath, CREATE, WRITE);
                  FileLock lock = channel.tryLock()) {
-                if (lock == null) throw new IOException("Sequência em uso por outro processo.");
+                if (lock == null) throw new IOException("em uso por outro programa; feche outras janelas do sistema");
                 return operation.run(path);
             }
-        } catch (IOException | ArithmeticException | NumberFormatException | OverlappingFileLockException e) {
+        } catch (NoSuchFileException e) {
             logger.error("Falha na sequência {}.", path, e);
-            throw new SequenceException("Não foi possível reservar a sequência. Confira o arquivo e o procedimento de recuperação; não reinicie a contagem.", e);
+            throw new SequenceException("A contagem de registros não existe em " + path + ". Copie o log_impressoes.txt do computador antigo"
+                    + " ou, se for a primeira instalação, rode o INSTALAR.bat. Não comece do 1 se já houve impressões.", e);
+        } catch (NumberFormatException e) {
+            logger.error("Falha na sequência {}.", path, e);
+            throw new SequenceException("O arquivo de contagem " + path + " não contém só o número do próximo registro. Confira o arquivo; não reinicie a contagem.", e);
+        } catch (IOException | ArithmeticException | OverlappingFileLockException e) {
+            logger.error("Falha na sequência {}.", path, e);
+            throw new SequenceException("Não foi possível usar a contagem de registros em " + path + " (" + e.getMessage()
+                    + "). Confira o arquivo e a permissão de gravação da pasta; não reinicie a contagem.", e);
         }
     }
 
     private static long read(Path file) throws IOException {
+        if (!Files.exists(file)) throw new NoSuchFileException(file.toString());
         if (!Files.isRegularFile(file) || !Files.isReadable(file) || !Files.isWritable(file))
-            throw new IOException("Arquivo de sequência ausente ou inacessível.");
+            throw new IOException("arquivo sem permissão de leitura ou gravação");
         long next = Long.parseLong(Files.readString(file, StandardCharsets.UTF_8).trim());
         if (next < 1) throw new IOException("Sequência inválida.");
         return next;

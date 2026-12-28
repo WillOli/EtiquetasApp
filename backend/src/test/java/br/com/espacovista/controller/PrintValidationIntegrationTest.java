@@ -183,9 +183,12 @@ class PrintValidationIntegrationTest {
         assertEquals(503, unavailable.statusCode());
         assertTrue(unavailable.body().contains("não foi encontrada")); assertFalse(unavailable.body().contains("PRIVATE"));
         reset(printer);
-        doThrow(new br.com.espacovista.service.SequenceException("PRIVATE path" )).when(printer).printLabels(any());
+        doThrow(new br.com.espacovista.service.SequenceException("A contagem de registros não existe.", new RuntimeException("PRIVATE path")))
+            .when(printer).printLabels(any());
         HttpResponse<String> sequence = post("/print", valid().toString());
-        assertEquals(503, sequence.statusCode()); assertFalse(sequence.body().contains("PRIVATE"));
+        assertEquals(503, sequence.statusCode());
+        assertTrue(sequence.body().contains("Impressão bloqueada: A contagem de registros não existe."));
+        assertFalse(sequence.body().contains("PRIVATE"));
     }
 
     @Test void allEndpointsRejectOversizeNamesAndFractionalQuantities() throws Exception {

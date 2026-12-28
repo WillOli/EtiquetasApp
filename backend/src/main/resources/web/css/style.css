@@ -557,6 +557,32 @@ footer {
 .data-table input[type="number"] { width: 6rem; }
 .history-failed { color: #B91C1C; }
 
+.printer-list { display: grid; gap: 0.5rem; }
+.printer-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--info-border);
+    border-radius: 0.5rem;
+}
+.printer-list li.printer-selected { border-color: #16A34A; background: #F0FDF4; }
+.printer-name { font-weight: 600; overflow-wrap: anywhere; }
+.printer-tag { display: block; color: #64748B; font-size: 0.75rem; font-weight: 500; }
+.printer-list li.printer-selected .printer-tag { color: #15803D; }
+.printer-notice {
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #FCD34D;
+    border-radius: 0.5rem;
+    background: #FFFBEB;
+    color: #92400E;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+.printer-actions { display: flex; justify-content: flex-end; margin-top: 0.75rem; }
+
 .alert-dialog {
     width: min(24rem, calc(100vw - 2rem));
     padding: 1.5rem;

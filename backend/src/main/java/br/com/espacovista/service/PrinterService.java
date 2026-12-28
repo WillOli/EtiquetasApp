@@ -30,8 +30,11 @@ public class PrinterService implements LabelPrintingUseCase {
 
     public PrinterService() { this(PrintHistory.NONE); }
 
-    public PrinterService(PrintHistory history) {
-        this(AppConfig::getPrinterName, () -> PrintServiceLookup.lookupPrintServices(null, null), PrinterService::send, history);
+    public PrinterService(PrintHistory history) { this(AppConfig::getPrinterName, history); }
+
+    /** printerName é lido a cada pedido: a troca de impressora na tela vale já na próxima etiqueta. */
+    public PrinterService(Supplier<String> printerName, PrintHistory history) {
+        this(printerName, () -> PrintServiceLookup.lookupPrintServices(null, null), PrinterService::send, history);
     }
 
     PrinterService(Supplier<String> printerName, Supplier<PrintService[]> printers, Sender sender) {
@@ -124,16 +127,15 @@ public class PrinterService implements LabelPrintingUseCase {
     PrintService selectPrinter() {
         String configured = printerName.get();
         if (configured == null || configured.isBlank())
-            throw new PrinterServiceException("Configure printer.name com o nome exato da Zebra.", null);
+            throw new PrinterServiceException("Nenhuma impressora de etiquetas escolhida. Use o botão Impressora e escolha a Zebra.", null);
         PrintService selected = null;
         for (PrintService candidate : printers.get()) {
-            PrinterName internal = candidate.getAttribute(PrinterName.class);
-            if (configured.equals(candidate.getName()) || (internal != null && configured.equals(internal.getValue()))) {
+            if (PrinterChoice.matches(candidate, configured)) {
                 if (selected != null) throw new PrinterServiceException("Mais de uma impressora corresponde ao nome configurado.", null);
                 selected = candidate;
             }
         }
-        if (selected == null) throw new PrinterServiceException("A impressora configurada não foi encontrada. Verifique a configuração e a conexão.", null);
+        if (selected == null) throw new PrinterServiceException("A impressora escolhida (" + configured + ") não foi encontrada. Confira se está ligada ou escolha outra no botão Impressora.", null);
         if (PrinterIsAcceptingJobs.NOT_ACCEPTING_JOBS.equals(selected.getAttribute(PrinterIsAcceptingJobs.class))
                 || PrinterState.STOPPED.equals(selected.getAttribute(PrinterState.class)))
             throw new PrinterServiceException("A fila da impressora está pausada ou indisponível.", null);

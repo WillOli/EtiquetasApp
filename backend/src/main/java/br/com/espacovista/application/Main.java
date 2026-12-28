@@ -3,6 +3,7 @@ package br.com.espacovista.application;
 import br.com.espacovista.config.AppConfig;
 import br.com.espacovista.controller.CatalogController;
 import br.com.espacovista.controller.PrintController;
+import br.com.espacovista.controller.PrinterController;
 import br.com.espacovista.storage.Database;
 import br.com.espacovista.storage.HistoryRepository;
 import br.com.espacovista.storage.ProductRepository;
@@ -11,6 +12,7 @@ import io.javalin.http.staticfiles.Location;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import br.com.espacovista.service.LabelPrintingUseCase;
+import br.com.espacovista.service.PrinterChoice;
 import br.com.espacovista.service.PrinterService;
 import br.com.espacovista.service.SequenceManager;
 import javax.print.PrintServiceLookup;
@@ -26,9 +28,11 @@ public final class Main {
         if (args.length > 0) {
             switch (args[0]) {
                 case "--list-printers":
+                    var systemDefault = PrintServiceLookup.lookupDefaultPrintService();
                     for (var printer : PrintServiceLookup.lookupPrintServices(null, null)) {
                         PrinterName internal = printer.getAttribute(PrinterName.class);
-                        System.out.println(printer.getName() + (internal == null ? "" : " | " + internal.getValue()));
+                        System.out.println(printer.getName() + (internal == null ? "" : " | " + internal.getValue())
+                                + (systemDefault != null && systemDefault.getName().equals(printer.getName()) ? "   (padrão do sistema)" : ""));
                     }
                     return;
                 case "--initialize-sequence":
@@ -45,13 +49,22 @@ public final class Main {
             }
         }
         Database database = Database.open(AppConfig.getDatabaseFilePath());
-        Javalin app = createApp(new PrinterService(new HistoryRepository(database)), database)
+        PrinterChoice choice = new PrinterChoice(AppConfig.getPrinterFilePath(), AppConfig::getPrinterName);
+        Javalin app = createApp(new PrinterService(choice::current, new HistoryRepository(database)), database, choice)
                 .start("127.0.0.1", AppConfig.getServerPort());
         Runtime.getRuntime().addShutdownHook(new Thread(() -> { app.stop(); database.close(); }));
+        String current = choice.current();
+        logger.info("Impressora das etiquetas: {}", current.isBlank() ? "nenhuma Zebra encontrada (escolha no botão Impressora)"
+                : current + (choice.automatic() ? " (encontrada pelo driver)" : ""));
         logger.info("Abra http://localhost:{}/web/index.html", app.port());
     }
 
     public static Javalin createApp(LabelPrintingUseCase printer, Database database) {
+        return createApp(printer, database, new PrinterChoice(AppConfig.getPrinterFilePath(), AppConfig::getPrinterName));
+    }
+
+    public static Javalin createApp(LabelPrintingUseCase printer, Database database, PrinterChoice choice) {
+        PrinterController printers = new PrinterController(choice);
         PrintController controller = new PrintController(printer);
         CatalogController catalog = new CatalogController(new ProductRepository(database), new HistoryRepository(database));
         return Javalin.create(config -> {
@@ -64,7 +77,7 @@ public final class Main {
         }).before(ctx -> {
             String method = ctx.method().name();
             // Dados do cadastro e do histórico só para quem abriu o endereço local, nunca por outro nome de domínio.
-            if ((ctx.path().startsWith("/products") || ctx.path().startsWith("/history")) && !localHost(ctx.header("Host")))
+            if ((ctx.path().startsWith("/products") || ctx.path().startsWith("/history") || ctx.path().startsWith("/printer")) && !localHost(ctx.header("Host")))
                 throw new io.javalin.http.ForbiddenResponse("Origem não permitida.");
             if (method.equals("GET") || method.equals("HEAD")) return;
             String origin = ctx.header("Origin");
@@ -85,6 +98,8 @@ public final class Main {
           .put("/products/{id}", catalog::updateProduct)
           .delete("/products/{id}", catalog::deleteProduct)
           .get("/history", catalog::searchHistory)
+          .get("/printers", printers::list)
+          .put("/printer", printers::choose)
           .get("/", ctx -> ctx.redirect("/web/index.html"));
     }
 
